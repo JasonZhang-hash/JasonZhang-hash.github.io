@@ -1,0 +1,105 @@
+:root {
+  /* Convex superellipse with exponent 2^1.65 ≈ 3.14, between round (2) and squircle (4). */
+  --surface-curve: superellipse(1.65);
+  --surface-stroke: 1px;
+  --surface-edge: rgba(153, 185, 202, .29);
+  --surface-edge-quiet: rgba(153, 185, 202, .18);
+  --surface-edge-hover: rgba(140, 200, 217, .52);
+  --surface-edge-focus: #92d1e2;
+}
+
+[data-page] [data-surface] {
+  border: var(--surface-stroke) solid var(--surface-color);
+  border-radius: var(--surface-radius);
+  corner-shape: var(--surface-curve);
+}
+
+[data-surface="card"] {
+  --surface-radius: clamp(20px, 2.5vw, 32px);
+  --surface-color: var(--surface-edge);
+}
+
+[data-surface="panel"] {
+  --surface-radius: clamp(18px, 2.2vw, 28px);
+  --surface-color: var(--surface-edge);
+}
+
+[data-surface="quiet"] {
+  --surface-radius: 16px;
+  --surface-color: var(--surface-edge-quiet);
+}
+
+[data-surface="tile"] {
+  --surface-radius: 12px;
+  --surface-color: var(--surface-edge-quiet);
+}
+
+[data-surface="rail"] {
+  --surface-radius: clamp(24px, 3.4vw, 40px);
+  --surface-color: rgba(153, 185, 202, .11);
+}
+
+.note-card[data-surface] { transition: border-color 180ms ease; }
+.note-card[data-surface]:is(:hover, :focus-within),
+.project-gallery-card:is(:hover, :focus-visible) > .project-gallery-card__frame[data-surface],
+.project-filmstrip__set > a[data-surface]:is(:hover, :focus-visible),
+.steam-shelf__card[data-surface]:is(:hover, :focus-visible),
+.steam-library-open[data-surface]:is(:hover, :focus-visible),
+.steam-personal[data-surface]:has(> summary:is(:hover, :focus-visible)) {
+  border-color: var(--surface-edge-hover);
+}
+
+.notes-grid[data-surface]:focus-visible,
+.project-gallery-card:focus-visible > .project-gallery-card__frame[data-surface] {
+  outline: 2px solid var(--surface-edge-focus);
+  outline-offset: 3px;
+}
+
+.project-filmstrip__set > a[data-surface]:focus-visible {
+  outline: 2px solid var(--surface-edge-focus);
+  outline-offset: -3px;
+}
+
+.project-gallery-card__frame[data-surface] > .project-gallery-card__media {
+  border-radius: max(0px, calc(var(--surface-radius) - var(--project-card-inset) - var(--surface-stroke)));
+  corner-shape: var(--surface-curve);
+}
+
+[data-page="about"] .reading-life__grid {
+  gap: clamp(10px, 1.2vw, 16px);
+  padding-block: 0;
+  border: 0;
+  background: transparent;
+}
+
+[data-page="about"] .duolingo-demo__panel[data-surface] {
+  border-inline-start-color: var(--surface-edge-hover);
+}
+
+.steam-personal[data-surface] > .steam-personal__summary {
+  border-radius: calc(var(--surface-radius) - var(--surface-stroke));
+  corner-shape: var(--surface-curve);
+  box-shadow: none;
+}
+
+.steam-personal[data-surface][open] > .steam-personal__summary {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.steam-recent[data-surface],
+.steam-shelf__card[data-surface] { overflow: clip; }
+
+.steam-library-open[data-surface][aria-expanded="true"] {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.steam-shelf[data-surface] {
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-card[data-surface] { transition: none; }
+}

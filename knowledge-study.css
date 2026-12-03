@@ -1,0 +1,38 @@
+.knowledge-study .course-hero h1 { font-size: clamp(36px, 6vw, 84px); text-wrap: balance; }
+.knowledge-study .course-byline { max-width: 55ch; line-height: 1.65; }
+.knowledge-study .knowledge-study__filters { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+.knowledge-study__section-row { align-items: start; }
+.knowledge-study__section-row p { margin: 4px 0 0; color: var(--course-text); font-size: 13px; line-height: 1.55; }
+.knowledge-study .course-rail nav a { grid-template-columns: minmax(25px, max-content) minmax(0, 1fr) auto; }
+.knowledge-study #knowledgeSections a span { font: 500 10px/1.55 var(--course-mono); }
+.knowledge-study .course-rail nav { scroll-padding-block: 8px; }
+.knowledge-study .course-outline [aria-current="location"] {
+  color: var(--lab-signal);
+  background: #78bed013;
+}
+.knowledge-study .knowledge-item-index a strong { font-size: 12px; line-height: 1.45; }
+.knowledge-study .knowledge-item-index > span, .knowledge-study .knowledge-item-index a b {
+  color: var(--course-text);
+  font-size: 10px;
+}
+.knowledge-study .course-document > header p { max-width: 68ch; }
+.knowledge-study .course-document > header [aria-pressed="true"] { color: var(--lab-signal); border-color: var(--lab-signal); }
+.knowledge-study .course-outline-mobile a:hover,
+.knowledge-study__links a { color: var(--lab-signal); }
+.knowledge-study__links { display: flex; flex-wrap: wrap; gap: 4px 13px; }
+.knowledge-study__links a { text-decoration: underline; text-decoration-color: #78bed06b; text-underline-offset: .2em; }
+.knowledge-study__connections { padding: 14px 0; border-block: 1px solid var(--lab-line); }
+.knowledge-study__connections h2 { margin: 0 0 9px; font-size: 16px; }
+.knowledge-study__connections a { font-size: 14px; }
+
+@media (max-width: 600px) {
+  .knowledge-study .knowledge-study__filters { grid-template-columns: 1fr; }
+  .knowledge-study .course-article .knowledge-note-path { flex-wrap: wrap; }
+  .knowledge-study .knowledge-callout { grid-template-columns: minmax(0, 1fr); }
+  .knowledge-study .knowledge-callout > span { grid-row: auto; }
+}
+
+body[data-route="knowledge"] { background: #0c151d; }
+body[data-route="knowledge"] :is(.galaxy-backdrop, .noise, .cursor) { visibility: hidden; }
+body[data-route="knowledge"] .page-shell { background: #0c151d; }
+body[data-route="knowledge"] .course-document { background-color: #0c151d; }

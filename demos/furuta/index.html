@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Furuta Lab · Single-link rotary pendulum</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css">
+<script type="importmap">{"imports":{"three":"./three/three.module.min.js"}}</script>
+<header><h1>Single-link rotary pendulum</h1><output id="status" role="status">Ready</output></header>
+<main>
+  <div class="standalone-context"><a href="../../#/projects/inverted-pendulum">← Back to the project</a><p>Browser simulation. Reliable swing-up and automatic recovery are still pending on the physical prototype.</p></div>
+  <section class="toolbar" aria-label="Simulation controls">
+    <label>Mode <select id="mode"><option value="swing">Swing-up</option><option value="balance">Upright balance</option><option value="passive">Free swing</option></select></label>
+    <label>Speed <select id="speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+    <div class="actions"><button id="run" class="primary">Start</button><button id="step" title="Advance by 40 milliseconds">Step</button><button id="kick" title="Apply a brief change to the rod's angular velocity">Add disturbance</button><button id="reset">Reset</button></div>
+  </section>
+  <section class="workspace">
+    <section class="scene"><div class="panel-title"><h2>3D mechanism</h2><button id="camera" title="Reset camera" aria-label="Reset camera">⟲</button></div><div id="stage" aria-label="Rotatable 3D model of the Furuta pendulum"></div></section>
+    <div class="projections">
+      <section><div class="panel-title"><h2>Top view</h2><span>XY plane</span></div><canvas id="plan" aria-label="Top-down view of the horizontal arm"></canvas></section>
+      <section><div class="panel-title"><h2>Rod angle</h2><span>Down is 0°</span></div><canvas id="side" aria-label="View along the arm showing the rod angle"></canvas></section>
+    </div>
+  </section>
+  <section class="telemetry" aria-label="Live readings" id="telemetry"></section>
+</main>
+<script type="module" src="./view.js"></script>
+</html>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="540" viewBox="0 0 1000 540" role="img" aria-labelledby="title desc">
+<title id="title">WeRead display pipeline</title><desc id="desc">Server data is filtered by finished-reading status, then used by the cover library and reading fingerprint. Diagram of the implemented flow, not a live account screenshot.</desc>
+<rect width="1000" height="540" fill="#0a151f"/>
+<g font-family="Arial,sans-serif" fill="#e3e3d9">
+<text x="56" y="64" font-size="26">From reading records to a visual library</text>
+<text x="56" y="100" font-size="16" fill="#a9bac7">IMPLEMENTATION FLOW · NOT A LIVE DATA CAPTURE</text>
+<g fill="none" stroke="#76b5c5" stroke-width="2"><path d="M296 260H375M637 260H704M176 350V430H704"/><path d="m366 253 9 7-9 7m329-7 9 7-9 7m0 163 9 7-9 7"/></g>
+<g fill="#101f2b" stroke="#334b59"><rect x="56" y="170" width="240" height="180" rx="5"/><rect x="376" y="170" width="260" height="180" rx="5"/><rect x="706" y="170" width="238" height="180" rx="5"/><rect x="706" y="378" width="238" height="104" rx="5"/></g>
+<text x="80" y="214" font-size="23">Reading records</text><text x="80" y="256" font-size="17" fill="#a9bac7">Server-side adapter</text><text x="80" y="290" font-size="17" fill="#a9bac7">Selected display fields</text>
+<text x="400" y="214" font-size="23">Finished books</text><text x="400" y="256" font-size="19" fill="#87c1d1">finishReading = 1</text><text x="400" y="290" font-size="17" fill="#a9bac7">Titles + cover images</text>
+<text x="730" y="214" font-size="23">Cover library</text><text x="730" y="256" font-size="17" fill="#a9bac7">Preview → open shelf</text><text x="730" y="290" font-size="17" fill="#a9bac7">Drag + browse + read</text>
+<text x="730" y="418" font-size="21">Reading fingerprint</text><text x="730" y="451" font-size="17" fill="#a9bac7">Authors + topics</text>
+<text x="56" y="470" font-size="17" fill="#a9bac7">Live data was unavailable when this case study was updated.</text>
+<text x="56" y="501" font-size="17" fill="#a9bac7">The website keeps an offline state instead of inventing a bookshelf.</text>
+</g></svg>

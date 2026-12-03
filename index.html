@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#081017" />
+    <meta name="description" content="Jasonce — Jason Zhang 的 AI × Hardware × Control × Knowledge 个人实验室。" />
+    <title>Jasonce / Personal Lab</title>
+    <script>
+      if (location.protocol === "file:") {
+        location.replace(`http://127.0.0.1:4173/${location.hash || "#/overview"}`);
+      }
+    </script>
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./redesign.css?v=book-material" />
+    <link rel="stylesheet" href="./projects.css?v=surface-cards" />
+    <link rel="stylesheet" href="./project-case-study.css" />
+    <link rel="stylesheet" href="./overview-home.css" />
+    <link rel="stylesheet" href="./knowledge-maps/reader-link.css" />
+    <link rel="stylesheet" href="./reading-details.css?v=book-material" />
+    <link rel="stylesheet" href="./steam-library.css?v=game-preview" />
+    <link rel="stylesheet" href="./surface-cards.css" />
+    <link rel="stylesheet" href="./ai-course.css" />
+    <link rel="stylesheet" href="./knowledge-study.css" />
+    <link rel="stylesheet" href="/knowledge-vendor/katex.min.css" />
+  <meta name="jasonce-data-mode" content="public" /></head>
+  <body>
+    <div class="galaxy-backdrop" aria-hidden="true">
+      <canvas id="flowCanvas"></canvas>
+      <div class="galaxy-backdrop__veil"></div>
+    </div>
+    <div class="noise" aria-hidden="true"></div>
+
+    <div class="parse-intro" id="parseIntro" role="dialog" aria-label="Jasonce 名称解析">
+      <button class="parse-intro__skip" id="skipParsing" type="button">Skip</button>
+      <div class="parse-intro__field" aria-label="JAS ON CE becomes JASONCE">
+        <span class="parse-intro__segment parse-intro__segment--jas">JAS</span>
+        <span class="parse-intro__segment parse-intro__segment--on">ON</span>
+        <span class="parse-intro__segment parse-intro__segment--ce">CE</span>
+      </div>
+    </div>
+
+    <div class="route-curtain" id="routeCurtain" aria-hidden="true"><span>ON</span></div>
+
+    <div class="cursor cursor--hidden" id="cursor" aria-hidden="true">
+      <span class="cursor__diamond"></span>
+      <span class="cursor__line cursor__line--x"></span>
+      <span class="cursor__line cursor__line--y"></span>
+      <span class="cursor__dot"></span>
+      <span class="cursor__mode" id="cursorMode">TRACK</span>
+    </div>
+
+    <header class="masthead" id="top">
+      <div class="masthead__grid" aria-hidden="true"></div>
+      <div class="hero-wordmark">
+        <button class="hero-wordmark__replay" id="replayParsing" type="button" data-cursor="select" aria-label="Replay Jasonce introduction"></button>
+        <h1 aria-label="Jasonce"><span>JAS</span><b>ON</b><span>CE</span></h1>
+      </div>
+    </header>
+
+    <header class="site-nav" id="siteNav">
+      <div class="brand-cluster">
+        <a class="brand" href="#/overview" data-route-link="overview" data-cursor="select" aria-label="Jasonce Overview">
+          <span>JASONCE</span>
+        </a>
+      </div>
+      <nav aria-label="Main navigation">
+        <a href="#/overview" data-route-link="overview" data-cursor="select">Overview</a>
+        <a href="#/projects" data-route-link="projects" data-cursor="select">Projects</a>
+        <a href="#/notes" data-route-link="notes" data-cursor="select">Notes</a>
+        <a href="#/about" data-route-link="about" data-cursor="select">About</a>
+        <a href="#/knowledge" data-route-link="knowledge" data-cursor="select">Knowledge</a>
+        <a href="#/atlas" data-route-link="atlas" data-cursor="select">Atlas</a>
+      </nav>
+      <div class="nav-status"><strong id="routeProgress">0%</strong></div>
+      <div class="route-track" aria-label="Page progress 0%"><span id="routeTrack"></span></div>
+    </header>
+
+    <main class="page-shell" aria-live="polite">
+      <section class="page is-active page--overview" data-page="overview" aria-label="Overview" lang="en">
+        <div class="page-inner overview-first-screen">
+          <article class="overview-now" id="overviewNow">
+            <div id="overviewIdentity" class="content-loading">READING PUBLIC FIELD…</div>
+          </article>
+          <section class="overview-explorer" id="overviewExplorer" aria-label="Explore Jason's interests"></section>
+        </div>
+        <section class="page-inner overview-latest" aria-labelledby="homeLatestTitle">
+          <header class="overview-latest__heading"><h2 id="homeLatestTitle">Recent work &amp; notes</h2></header>
+          <div class="overview-recent">
+            <section class="recent-module" aria-labelledby="recentProjectsTitle">
+              <div class="panel-label"><h3 id="recentProjectsTitle">Projects</h3><a href="#/projects">All projects →</a></div>
+              <div id="overviewProjects" class="compact-feed content-loading">READING PROJECTS…</div>
+            </section>
+            <section class="recent-module" aria-labelledby="recentNotesTitle">
+              <div class="panel-label"><h3 id="recentNotesTitle">Writing</h3><a href="#/notes">All notes →</a></div>
+              <div id="overviewNotes" class="compact-feed content-loading">READING NOTES…</div>
+            </section>
+          </div>
+        </section>
+        <div class="page-inner overview-footnote"><div id="liveSignals"></div></div>
+        <div data-global-panel></div>
+      </section>
+
+      <section class="page" data-page="projects" aria-label="Projects">
+        <div class="project-browser">
+          <div class="project-loop" id="projectLoop">
+            <div class="project-index project-gallery" id="projectIndex"></div>
+          </div>
+          <div class="project-preview-scrim" id="projectPreviewScrim" hidden data-cursor="select"></div>
+          <aside class="project-preview" id="projectPreview" aria-live="polite" aria-hidden="true">
+            <div class="project-preview__touch-topbar">
+              <span>PROJECT PREVIEW</span>
+              <button id="projectPreviewClose" type="button" data-cursor="select" aria-label="Close project preview">CLOSE ×</button>
+            </div>
+            <p class="project-preview__accessible-summary" id="projectPreviewAccessibleSummary"></p>
+            <a class="project-preview__touch-open" id="projectPreviewOpen" href="#/projects" data-cursor="inspect">OPEN FULL PROJECT ↗</a>
+          </aside>
+          <div class="project-filmstrip" id="projectFilmstrip" aria-label="Project visual index">
+            <div class="project-filmstrip__row" id="projectStripA"></div>
+            <div class="project-filmstrip__row project-filmstrip__row--reverse" id="projectStripB"></div>
+          </div>
+        </div>
+        <div class="page-inner content-reader" id="projectReader" hidden></div>
+        <div data-global-panel></div>
+      </section>
+
+      <section class="page" data-page="notes" aria-label="Notes">
+        <div class="page-inner page-heading reveal">
+          <div><span>FIELD NOTES / LEARNING</span><h1>Notes</h1></div>
+          <p>记录观点、学习过程与复盘；每篇都可以回到项目和概念。</p>
+        </div>
+        <div class="page-inner notes-grid" id="notesGrid" data-surface="rail" tabindex="0" aria-label="笔记横向列表，使用滚轮浏览"></div>
+        <div class="page-inner content-reader" id="noteReader" hidden></div>
+        <div data-global-panel></div>
+      </section>
+
+      <section class="page" data-page="about" aria-label="About">
+        <div class="page-inner about-thesis reveal" id="aboutThesis"></div>
+        <div class="page-inner about-path content-panel reveal">
+          <div class="panel-label"><span>TRAJECTORY</span><i></i><b>PROJECT-LED</b></div>
+          <div id="aboutTrajectory" class="path-list"></div>
+        </div>
+        <div class="page-inner working-mode" id="workingMode"></div>
+        <section class="page-inner duolingo-demo" aria-labelledby="duolingoTitle">
+          <div class="duolingo-demo__panel" data-surface="panel">
+            <div>
+              <h2 id="duolingoTitle"><a href="https://www.duolingo.com/profile/jasonce080818" target="_blank" rel="noopener noreferrer">Duolingo <span aria-hidden="true">↗</span></a></h2>
+              <p id="duolingoLanguages">Japanese &amp; Cantonese</p>
+            </div>
+            <p class="duolingo-demo__streak" id="duolingoStreak" hidden><strong></strong><span>day streak</span></p>
+          </div>
+        </section>
+        <section class="reading-life reveal" id="readingLife" aria-labelledby="readingLifeTitle">
+          <header class="page-inner reading-life__heading">
+            <div><span>READING / SNAPSHOT</span><h2 id="readingLifeTitle">Reading, lately.</h2></div>
+            <p id="readingSyncStatus" aria-live="polite">Connecting to WeRead…</p>
+          </header>
+          <div class="page-inner reading-life__grid">
+            <article class="current-reading" id="currentReading" data-surface="panel" aria-live="polite"></article>
+            <section class="reading-fingerprint" data-surface="panel" aria-labelledby="readingFingerprintTitle">
+              <header><h3 id="readingFingerprintTitle">Reading fingerprint</h3><p>Authors and topics from my reading history.</p></header>
+              <svg id="readingTagCloud" viewBox="0 0 760 430" role="img" aria-label="Authors and topics in my reading history"></svg>
+            </section>
+          </div>
+          <section class="finished-library" aria-labelledby="finishedLibraryTitle">
+            <header class="page-inner finished-library__heading">
+              <div><span>BOOK BANK</span><h3 id="finishedLibraryTitle">Books I’ve lived with.</h3></div>
+              <div class="finished-library__status"><b id="finishedBookCount">—</b><small>FINISHED BOOKS</small></div>
+            </header>
+            <div class="book-bank" id="finishedLibrary" tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Open the finished bookshelf"></div>
+          </section>
+        </section>
+        <section class="page-inner codex-activity" id="codexActivity" data-surface="panel" aria-labelledby="codexActivityTitle" hidden>
+          <header class="codex-activity__header">
+            <div>
+              <h2 id="codexActivityTitle">Codex activity</h2>
+              <p id="codexActivityRange"></p>
+            </div>
+          </header>
+          <details class="codex-activity__details">
+            <summary>Explore usage statistics</summary>
+            <div class="codex-activity__header">
+              <div class="codex-activity__options">
+                <div class="codex-activity__periods" role="group" aria-label="Codex account">
+                  <button type="button" data-codex-account="current" aria-pressed="true">Current account</button>
+                  <button type="button" data-codex-account="second" aria-pressed="false" disabled>Second account</button>
+                  <button type="button" data-codex-account="combined" aria-pressed="false" disabled>Combined</button>
+                </div>
+                <div class="codex-activity__periods" role="group" aria-label="Activity period">
+                  <button type="button" data-codex-period="7" aria-pressed="false">7 days</button>
+                  <button type="button" data-codex-period="30" aria-pressed="false">30 days</button>
+                  <button type="button" data-codex-period="90" aria-pressed="true">90 days</button>
+                </div>
+              </div>
+              <p class="codex-activity__scope" id="codexActivityScope"></p>
+            </div>
+            <dl class="codex-activity__stats" id="codexActivityStats"></dl>
+            <div class="codex-activity__analysis">
+              <section class="codex-activity__panel" data-surface="quiet" aria-labelledby="codexActivityTrendTitle">
+                <header class="codex-activity__panel-header">
+                  <h3 id="codexActivityTrendTitle">Daily token usage</h3>
+                  <div class="codex-activity__periods" id="codexActivityCached" role="group" aria-label="Token counting" hidden>
+                    <button type="button" data-codex-count="all" aria-pressed="true">All tokens</button>
+                    <button type="button" data-codex-count="uncached" aria-pressed="false" title="Uncached input plus output tokens">Without cache reads</button>
+                  </div>
+                </header>
+                <div class="codex-activity__plot" id="codexActivityPlot">
+                  <div class="codex-activity__axis" id="codexActivityAxis" aria-hidden="true"></div>
+                  <div class="codex-activity__bars" id="codexActivityBars" role="group" aria-label="Daily token usage chart"></div>
+                  <div class="codex-activity__dates" id="codexActivityDates" aria-hidden="true"></div>
+                </div>
+                <p class="codex-activity__day" id="codexActivityDay" aria-live="polite"></p>
+              </section>
+              <section class="codex-activity__panel" data-surface="quiet" aria-labelledby="codexActivityBreakdownTitle">
+                <h3 id="codexActivityBreakdownTitle"></h3>
+                <div id="codexActivityBreakdown"></div>
+              </section>
+            </div>
+            <section class="codex-activity__panel codex-activity__calendar" id="codexActivityCalendar" data-surface="quiet" aria-labelledby="codexActivityCalendarTitle">
+              <h3 id="codexActivityCalendarTitle">Activity calendar</h3>
+              <div class="codex-activity__calendar-layout">
+                <div class="codex-activity__rhythm">
+                  <div class="codex-activity__weekdays" aria-hidden="true"><span>Mon</span><span>Wed</span><span>Fri</span></div>
+                  <div class="codex-activity__heatmap" id="codexActivityDays" role="group" aria-label="Daily activity calendar"></div>
+                </div>
+                <dl class="codex-activity__facts" id="codexActivityFacts"></dl>
+              </div>
+              <div class="codex-activity__scale" aria-hidden="true">Less <i></i><i></i><i></i><i></i><i></i> More</div>
+            </section>
+            <footer class="codex-activity__footer" id="codexActivityFooter" hidden><p id="codexActivityStreak"></p></footer>
+          </details>
+        </section>
+        <section class="after-hours" aria-label="After hours">
+          <header class="page-inner after-hours__heading reveal">
+            <span>AFTER HOURS</span>
+          </header>
+        <section class="steam-life reveal" aria-labelledby="steamLifeTitle">
+          <header class="page-inner steam-life__heading">
+            <div><span>GAMING / SNAPSHOT</span><h2 id="steamLifeTitle">Steam</h2></div>
+            <p id="steamSyncStatus">Connecting to Steam…</p>
+          </header>
+          <div class="page-inner">
+            <details class="steam-personal" id="steamPersonalProfile" data-surface="panel" hidden>
+              <summary class="steam-personal__summary" id="steamProfileSummary">
+                <span id="steamProfileAvatar" class="steam-personal__avatar" aria-hidden="true"></span>
+                <span class="steam-personal__identity">
+                  <strong id="steamProfileName"></strong>
+                  <small id="steamProfileStatus"></small>
+                </span>
+                <span class="steam-personal__action">
+                  <span class="steam-personal__open-label">View personal profile</span>
+                  <span class="steam-personal__close-label">Close personal profile</span>
+                  <span class="steam-personal__chevron" aria-hidden="true"></span>
+                </span>
+              </summary>
+              <div class="steam-personal__body">
+                <div class="steam-personal__overview">
+                  <dl class="steam-personal__stats" id="steamProfileStats"></dl>
+                  <a id="steamProfileSource" class="steam-personal__source" target="_blank" rel="noopener noreferrer" hidden>Steam community profile <span aria-hidden="true">↗</span></a>
+                </div>
+                <section class="steam-recent" id="steamRecent" data-surface="quiet" aria-labelledby="steamRecentTitle" hidden>
+                  <header><h3 id="steamRecentTitle">Recent activity</h3><p id="steamRecentTime"></p></header>
+                  <ul class="steam-recent__list" aria-label="Recently played games"></ul>
+                  <p class="steam-recent__empty" hidden></p>
+                </section>
+                <button id="steamLibraryOpen" class="steam-library-open" data-surface="quiet" type="button" aria-controls="steamLibraryShelf" aria-expanded="false" hidden>
+                  <span>Game library <small id="steamLibrarySize"></small></span><span class="steam-library-open__arrow" aria-hidden="true">↓</span>
+                </button>
+                <section class="steam-shelf" id="steamLibraryShelf" data-surface="quiet" aria-label="Steam game library" hidden>
+                  <div class="steam-shelf__toolbar">
+                    <div class="steam-shelf__filters" role="group" aria-label="Filter games">
+                      <button type="button" data-filter="all" aria-pressed="true">All games</button>
+                      <button type="button" data-filter="recent" aria-pressed="false">Last 14 days</button>
+                    </div>
+                    <label class="steam-shelf__search"><span class="steam-library__sr-only">Search games</span><input type="search" placeholder="Search games" autocomplete="off" /></label>
+                    <label class="steam-shelf__sort"><span class="steam-library__sr-only">Sort games</span><select>
+                      <option value="playtime">Most played</option><option value="recent">Recently played</option><option value="name">Title A–Z</option>
+                    </select></label>
+                    <p class="steam-shelf__count" role="status"></p>
+                  </div>
+                  <ul class="steam-shelf__grid" aria-label="Steam games"></ul>
+                  <p class="steam-shelf__empty" hidden></p>
+                </section>
+              </div>
+            </details>
+            <p id="steamProfileMessage" class="steam-personal__message" data-surface="panel" hidden></p>
+          </div>
+        </section>
+        <section class="other-games" aria-labelledby="otherGamesTitle">
+          <div class="page-inner reveal">
+            <h2 id="otherGamesTitle">Other games</h2>
+            <div class="other-games__game" data-surface="panel">
+              <span class="other-games__tile" aria-hidden="true">雀</span>
+              <div><strong>Mahjong Soul</strong><small>Riichi mahjong</small></div>
+            </div>
+          </div>
+        <section class="aim-bubble reveal" id="aimBubble" aria-label="隐藏互动">
+          <div class="aim-bubble__decoys" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+          <button class="aim-bubble__orb" id="aimBubbleOpen" type="button" aria-label="打开隐藏互动" aria-expanded="false" aria-controls="aimBubbleFrame" data-cursor="select">
+            <span aria-hidden="true"></span>
+          </button>
+          <div class="aim-bubble__frame" id="aimBubbleFrame" hidden>
+            <header class="aim-bubble__welcome">
+              <p>WELCOME TO<br /><strong>BUBBLE CLICKING GAME</strong></p>
+              <button id="aimBubbleReturn" type="button" data-cursor="select">Return ↘</button>
+            </header>
+            <div class="aim-bubble__setup" id="aimBubbleSetup">
+              <div class="aim-setting aim-setting--targets">
+                <span>SIMULTANEOUS TARGETS</span>
+                <div><button type="button" data-target-step="-1" aria-label="减少同时目标数">−</button><b id="aimTargetCount">3</b><button type="button" data-target-step="1" aria-label="增加同时目标数">＋</button></div>
+              </div>
+              <div class="aim-setting aim-setting--limit">
+                <button class="aim-setting__mode" id="aimMode" type="button"><span>LIMIT TYPE</span><b>HITS</b><small>click to switch</small></button>
+                <div class="aim-setting__value"><button type="button" data-preset-step="1" aria-label="上一个预设">⌃</button><label><input id="aimLimitValue" inputmode="numeric" value="50" aria-label="训练次数" /><small id="aimLimitUnit">HITS</small></label><button type="button" data-preset-step="-1" aria-label="下一个预设">⌄</button></div>
+              </div>
+              <button class="aim-bubble__start" id="aimBubbleStart" type="button" data-cursor="select"><span>START SESSION</span><b>↗</b></button>
+            </div>
+            <div class="aim-bubble__play" id="aimBubblePlay" hidden>
+              <div class="aim-bubble__hud"><span><small>HITS</small><b id="aimHits">0</b></span><span><small>SHOTS</small><b id="aimShots">0</b></span><span><small>ACCURACY</small><b id="aimAccuracy">—</b></span><span><small id="aimRemainingLabel">REMAINING</small><b id="aimRemaining">—</b></span></div>
+              <div class="aim-bubble__arena" id="aimArena" data-cursor="aim"></div>
+              <div class="aim-bubble__countdown" id="aimCountdown" hidden></div>
+            </div>
+            <div class="aim-bubble__results" id="aimBubbleResults" hidden></div>
+          </div>
+        </section>
+        </section>
+        </section>
+        <div data-global-panel></div>
+      </section>
+
+      <section class="page" data-page="knowledge" aria-label="Knowledge">
+        <div class="page-inner knowledge-heading reveal">
+          <div><span id="knowledgeEyebrow">ENGINEERING KNOWLEDGE / CONNECTED NOTES</span><h1 id="knowledgePageTitle">Knowledge</h1></div>
+          <p id="knowledgePageSummary">A growing map of what I am learning, organised for both direct reading and connected retrieval.</p>
+        </div>
+        <div class="page-inner knowledge-overview" id="knowledgeOverview">
+          <header class="knowledge-overview__intro">
+            <span id="knowledgeOverviewStatus">COLLECTIONS / READING…</span>
+            <p>Browse courses, connected notes and practice material from my Obsidian vault.</p>
+          </header>
+          <div class="knowledge-collections" id="knowledgeCollections" aria-label="Knowledge collections">
+            <a class="knowledge-collection is-ready" href="#/knowledge/mathematics-foundation">
+              <span>01</span><div><b>MATHEMATICS</b><h2>Mathematics Foundation</h2><p>Section-aligned notes with formulas, stable knowledge anchors, prerequisites and downstream uses.</p></div><aside><strong id="knowledgeCollectionCount">READING…</strong><em>OPEN ↗</em></aside>
+            </a>
+            <article class="knowledge-collection is-planned">
+              <span>02</span><div><b>CIRCUITS</b><h2>Circuit Analysis &amp; Design</h2><p>Planned collection for circuit methods, design decisions and reusable engineering patterns.</p></div><aside><strong>PLANNED</strong></aside>
+            </article>
+            <article class="knowledge-collection is-planned">
+              <span>03</span><div><b>DIGITAL SYSTEMS</b><h2>Digital Electronics &amp; Computer Architecture</h2><p>Planned path from digital logic to the structure and behaviour of computer systems.</p></div><aside><strong>PLANNED</strong></aside>
+            </article>
+            <article class="knowledge-collection is-planned">
+              <span>04</span><div><b>PROGRAMMING</b><h2>Programming / C++</h2><p>Planned notes for language foundations, implementation practice and links to engineering applications.</p></div><aside><strong>PLANNED</strong></aside>
+            </article>
+          </div>
+        </div>
+        <div class="page-inner ai-course knowledge-study" id="knowledgeStudyIndex" hidden></div>
+        <div class="page-inner ai-course knowledge-study" id="knowledgeWorkspace" hidden>
+          <nav class="course-nav" id="knowledgeStudyNav" aria-label="Collection navigation"></nav>
+          <div class="course-reader">
+            <aside class="course-rail" aria-label="Knowledge navigation">
+              <details id="knowledgeStudyRail">
+                <summary>Section navigation</summary>
+                <div id="knowledgeChapterTools">
+                  <label>Chapter<select id="knowledgeChapterSelect"></select></label>
+                  <label>Search notes<input id="knowledgeSearch" type="search" placeholder="Sections, formulas, keywords…" autocomplete="off" /></label>
+                  <div class="knowledge-search-results" id="knowledgeSearchResults" hidden></div>
+                  <nav id="knowledgeSections" aria-label="Sections in this chapter"></nav>
+                </div>
+                <details class="knowledge-public-notes">
+                  <summary>Published standalone notes</summary>
+                  <div id="knowledgeList"></div>
+                </details>
+              </details>
+            </aside>
+            <article class="course-document" id="knowledgeReader" tabindex="-1">
+              <p class="content-loading">READING THE LOCAL KNOWLEDGE GRAPH…</p>
+            </article>
+            <aside class="course-outline" id="knowledgeStudyAside">
+              <h2>In this section</h2>
+              <nav id="knowledgeOutline" aria-label="Section outline"></nav>
+              <div class="knowledge-item-index" id="knowledgeItems"></div>
+            </aside>
+          </div>
+        </div>
+        <div class="page-inner ai-course" id="aiCourse" lang="en" hidden></div>
+        <div data-global-panel></div>
+      </section>
+
+      <section class="page page--atlas" data-page="atlas" aria-label="Atlas">
+        <div class="atlas-shell">
+          <div class="atlas-meta"><span>GRAVITY ATLAS / OBSIDIAN VAULT</span><i></i><b id="graphStats">LOADING GRAPH…</b></div>
+          <div class="atlas-stage" data-cursor="field">
+            <canvas id="atlasCanvas" aria-label="公开知识关系图"></canvas>
+            <div class="atlas-loading" id="atlasLoading"><span></span>BUILDING RELATION FIELD</div>
+            <div class="atlas-tooltip" id="atlasTooltip"></div>
+            <div class="atlas-help">DRAG TO PAN · WHEEL TO ZOOM · CLICK NODE TO READ</div>
+          </div>
+          <aside class="graph-panel" id="graphPanel">
+            <header><span>关系筛选</span><button id="resetGraph" data-cursor="select" aria-label="重置图谱">↻</button></header>
+            <label class="graph-search"><span>⌕</span><input id="graphSearch" type="search" placeholder="搜索文件…" /></label>
+            <div class="toggle-row"><span>显示文件名</span><label><input id="showLabels" type="checkbox" /><i></i></label></div>
+            <div class="toggle-row"><span>未创建的笔记</span><label><input id="showUnresolved" type="checkbox" /><i></i></label></div>
+            <div class="toggle-row"><span>孤立文件</span><label><input id="showOrphans" type="checkbox" checked /><i></i></label></div>
+            <details open>
+              <summary>外观</summary>
+              <div class="toggle-row toggle-row--nested"><span>箭头</span><label><input id="showArrows" type="checkbox" /><i></i></label></div>
+              <label class="range-row"><span>文本透明度 <b id="textOpacityValue">-0.20</b></span><input id="textOpacity" type="range" min="-3" max="3" value="-0.2" step="0.05" /></label>
+              <label class="range-row"><span>节点大小 <b id="nodeSizeValue">1.00</b></span><input id="nodeSize" type="range" min="0.1" max="5" value="1" step="0.05" /></label>
+              <label class="range-row"><span>连线粗细 <b id="lineSizeValue">1.00</b></span><input id="lineSize" type="range" min="0.1" max="5" value="1" step="0.05" /></label>
+              <button class="graph-action" id="playGraph" data-cursor="select">播放动画</button>
+            </details>
+            <details open>
+              <summary>力学参数</summary>
+              <label class="range-row"><span>图谱向心力 <b id="centerValue">0.50</b></span><input id="centerStrength" type="range" min="0" max="1" value="0.5" step="0.01" /></label>
+              <label class="range-row"><span>节点间的排斥力 <b id="repelValue">2.00</b></span><input id="repelStrength" type="range" min="0" max="20" value="2" step="0.1" /></label>
+              <label class="range-row"><span>相连节点间的吸引力 <b id="linkValue">0.60</b></span><input id="linkStrength" type="range" min="0" max="1" value="0.6" step="0.01" /></label>
+              <label class="range-row"><span>连接长度 <b id="distanceValue">200</b></span><input id="linkDistance" type="range" min="30" max="500" value="200" step="1" /></label>
+            </details>
+          </aside>
+        </div>
+      </section>
+    </main>
+
+    <footer aria-hidden="true"><strong id="localClock">00:00:00</strong></footer>
+    <dialog class="steam-game-detail" id="steamGameDetail" aria-labelledby="steamGameTitle" data-cursor="field">
+      <button class="steam-game-detail__close" type="button" aria-label="Close game details" autofocus>×</button>
+      <div class="steam-game-detail__body">
+        <header class="steam-game-detail__hero">
+          <div class="steam-game-detail__artwork"></div>
+          <div class="steam-game-detail__identity">
+            <h2 id="steamGameTitle"></h2>
+            <a class="steam-game-detail__source" target="_blank" rel="noopener noreferrer">Steam store page <span aria-hidden="true">↗</span></a>
+          </div>
+        </header>
+        <dl class="steam-game-detail__stats"></dl>
+        <section class="steam-game-detail__achievements-section" aria-labelledby="steamAchievementsTitle">
+          <h3 id="steamAchievementsTitle">Achievements</h3>
+          <div class="steam-game-detail__achievements" aria-live="polite"></div>
+        </section>
+      </div>
+    </dialog>
+    <script defer src="/knowledge-vendor/katex.min.js"></script>
+    <script type="module" src="./app.js?v=galaxy-motion"></script>
+    <script type="module" src="./content.js?v=study-time"></script>
+    <script type="module" src="./aim-bubble.js"></script>
+  </body>
+</html>
