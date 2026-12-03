@@ -31,6 +31,15 @@ function dotProductLabMarkup() {
 }
 
 async function getCourse(parameters) {
+  const publicView = document.querySelector('meta[name="jasonce-data-mode"]')?.content === "public";
+  if (publicView) {
+    const path = parameters
+      ? [parameters.phase, parameters.lesson].map(encodeURIComponent).join("/")
+      : "index";
+    const response = await fetch(`/api/ai-course/${path}.json`);
+    if (!response.ok) throw new Error("Course entry unavailable");
+    return response.json();
+  }
   const url = parameters ? `/api/ai-course?${new URLSearchParams(parameters)}` : "/api/ai-course";
   const response = await fetch(url, { cache: "no-store" });
   if (!response.ok) throw new Error("Course entry unavailable");
@@ -114,7 +123,7 @@ export function createAiCourseView(root, escapeText, renderMath) {
     const first = lessons.find((lesson) => !completed(lesson)) || lessons[0];
     const starters = [["Start with setup", 0], ["Build the math foundation", 1], ["Build an LLM", 10], ["Study agent engineering", 14]];
     root.innerHTML = `${courseNav()}<header class="course-hero">
-      <div><p class="course-label">COURSE / LOCAL EDITION</p><h1>AI Engineering<br>from Scratch<span>.</span></h1>
+      <div><p class="course-label">COURSE / READER EDITION</p><h1>AI Engineering<br>from Scratch<span>.</span></h1>
         <p class="course-byline">Rohit Ghumare &amp; contributors <span>·</span> MIT licensed</p>
         <div class="course-hero__actions"><a class="course-button course-button--primary" href="${escapeText((last || first).route)}">${last ? "Continue learning" : "Start the course"} →</a>
           <a class="course-button" href="${home}#course-search">Browse lessons</a></div></div>
@@ -239,7 +248,7 @@ export function createAiCourseView(root, escapeText, renderMath) {
           <dl>${metrics.filter(([, value]) => value).map(([label, value]) => `<div><dt>${label}</dt><dd>${escapeText(value)}</dd></div>`).join("")}</dl>
           <div class="course-document__actions"><button class="course-button" type="button" data-mark-course>${completed(lesson) ? "Completed ✓" : "Mark as complete"}</button>
             ${lesson.quiz.length ? `<a class="course-button" href="${escapeText(lesson.route)}#course-practice">Practice quiz ↓</a>` : ""}
-            ${external("Original lesson", lesson.source)} ${external("Code and files", lesson.repository)}</div>
+            ${lesson.source ? external("Original lesson", lesson.source) : ""} ${lesson.repository ? external("Code and files", lesson.repository) : ""}</div>
           ${outline ? `<details class="course-outline-mobile"><summary>In this lesson</summary><nav aria-label="Lesson outline">${outline}</nav></details>` : ""}
         </header>
         <div class="knowledge-article course-article">${lesson.html}</div>
@@ -303,7 +312,7 @@ export function createAiCourseView(root, escapeText, renderMath) {
       activeRoute = path;
       root.hidden = false;
       document.title = "AI Engineering from Scratch | Jasonce";
-      if (!currentView) root.innerHTML = `${courseNav()}<p class="empty-state" role="status">Loading the local course…</p>`;
+      if (!currentView) root.innerHTML = `${courseNav()}<p class="empty-state" role="status">Loading course…</p>`;
       try {
         catalogRequest ||= getCourse().catch((error) => { catalogRequest = null; throw error; });
         const catalog = await catalogRequest;

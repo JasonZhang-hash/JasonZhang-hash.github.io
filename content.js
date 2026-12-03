@@ -1779,16 +1779,6 @@ function renderEngineeringKnowledge(section, anchor = "") {
 
 function renderKnowledgeOverview() {
   activateKnowledgeCollection("");
-  if (publicMode) {
-    const concepts = itemsOfType("concept");
-    document.querySelector("#knowledgeOverviewStatus").textContent = `${concepts.length} published concepts`;
-    document.querySelector("#knowledgeCollections").innerHTML = concepts.map(item =>
-      `<a class="knowledge-collection is-ready" href="${itemHref(item)}"><div><h2>${escapeText(item.title)}</h2><p>${escapeText(item.summary)}</p></div><aside>Read ↗</aside></a>`
-    ).join("");
-    document.querySelector("#knowledgePageTitle").textContent = "Knowledge";
-    document.querySelector("#knowledgePageSummary").textContent = "Concepts behind my engineering projects.";
-    return;
-  }
   const course = knowledgeState.payload?.aiCourse;
   const ready = knowledgeState.collections.filter((collection) => collection.sections?.length && collection.state !== "needs-review");
   const activeCount = ready.length + Number(Boolean(course));
@@ -2205,7 +2195,7 @@ async function loadContent() {
   try {
     const [response, knowledgeResponse] = await Promise.all([
       fetch(publicMode ? "/api/content.json" : "/api/content", { cache: "no-store" }),
-      publicMode ? null : fetch("/api/knowledge-preview", { cache: "no-store" }).catch(() => null),
+      fetch(publicMode ? "/api/knowledge.json" : "/api/knowledge-preview", { cache: "no-store" }).catch(() => null),
     ]);
     if (!response.ok) throw new Error(`Content request failed: ${response.status}`);
     contentState.payload = await response.json();

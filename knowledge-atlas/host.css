@@ -1,0 +1,9 @@
+.map-tabs{background:#0b1924;border-color:var(--line)}.map-tabs button,#chapter{background:#102330;color:var(--ink);border-color:#375265;min-height:44px}
+.map-tabs button.active{background:#183443;color:#c6e9ef;border-color:#71aaba}
+.chapter-navigation{border-color:var(--line);color:var(--muted)}
+.heading .eyebrow,#course-label{color:#c99565}.card-part pre,.source-body pre,.revision-label pre{background:#07131c;color:#d6e5eb;border-color:#2a404e}
+.card-part code,.source-body code{color:#d6e5eb}.card-part table th,.card-part table td,.revision-label table td,.revision-label table th{border-color:#375265;color:var(--ink);background:#102330}
+.revision-label.code pre,.revision-label.code pre code{background:#07131c!important;color:#d6e5eb!important;border-color:#2a404e!important}
+.card-part table th,.revision-label table th{background:#183443}.relation-context{color:var(--muted)}
+.heading h1{max-width:28ch}#download{display:none}.map-tabs{flex-wrap:wrap}#chapter{max-width:100%;min-width:0}
+@media(max-width:680px){.chapter-navigation{min-width:0;display:flex;flex-wrap:wrap;gap:10px}.chapter-navigation select{width:100%}.map-tabs{width:100%}.map-tabs button{flex:1}.heading h1{font-size:30px}.toolbar .engines{flex-wrap:wrap}}

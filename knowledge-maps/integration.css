@@ -1,0 +1,16 @@
+:root{color-scheme:dark;--ink:#e8e3d9;--muted:#a4b9c8;--line:#2a404e;--paper:#08121b;--accent:#8ec6d4}
+body{background:#08121b;color:var(--ink);font-family:"Aptos","Segoe UI",sans-serif}
+body>header{background:#0a1721;border-color:var(--line);color:var(--ink)}body>header a{color:var(--accent)}
+.brand{color:var(--ink)!important}.brand span{color:var(--accent)}.heading h1{font:400 clamp(30px,3.8vw,48px)/1.15 Georgia,serif;color:var(--ink);letter-spacing:-.02em}.heading p{color:var(--muted)}
+.chapter-picker{display:grid;gap:8px;color:var(--muted);font-size:13px}.chapter-picker select{min-height:44px;max-width:100%;padding:8px 12px;background:#102230;color:var(--ink);border:1px solid var(--line);border-radius:4px}
+.workspace,.toolbar,#revision-controls,.map-wrap,#detail,.detail-source,.card-part,.accessible-outline{background:#0b1924;border-color:var(--line)}
+.map-wrap,#map{background:#0b1924}.toolbar button,.actions button,.branch-actions button,#scope,.accessible-outline button{background:#102330;color:var(--ink);border-color:#375265}.toolbar button.active{background:#183443;color:#c6e9ef;border-color:#71aaba}
+.toolbar button span,#revision-controls,.map-caption,#source-title,.map-guidance,.under,.card-part h3,.role-label{color:var(--muted)}
+.map-caption{background:rgba(11,25,36,.96);border-color:var(--line)}#loading{background:#0b1924;color:var(--ink)}
+#detail-title,.detail-source h3,#detail-text,.source-body{color:var(--ink)}.detail-source h3{font-size:14px;font-weight:500}
+.node-label,.revision-label,.revision-label a{color:color-mix(in srgb,var(--node-color,#a9d6e1) 45%,#e8e3d9 55%)!important}.node-label .katex{color:inherit}
+#detail a,.accessible-outline a,#open-note{color:var(--accent)}.complete-explanation{border-color:var(--line)}.complete-explanation summary{color:var(--accent)}
+#open-note[aria-disabled="true"]{opacity:.5;pointer-events:none}
+button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}::selection{background:#28566b;color:#fff}
+.map-guidance{font-size:14px;line-height:1.6}.detail-source{border-top:1px solid var(--line)}
+@media(max-width:680px){body>header{height:auto;min-height:72px;padding:18px;gap:18px;flex-wrap:wrap}.brand{font-size:12px}.heading{gap:20px;align-items:stretch}.chapter-picker{width:100%;margin-top:20px}body main{padding-inline:16px}.heading h1{font-size:30px}.toolbar{gap:16px;flex-wrap:wrap}.actions{flex-wrap:wrap}.map-layout{min-width:0}#detail{background:#0d1e2a}.revision-mode .map-caption:after{content:'Swipe across the canvas · Selected concept is shown above'}}
