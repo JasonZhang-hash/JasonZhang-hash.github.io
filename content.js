@@ -5,7 +5,7 @@ import { renderOverviewHome } from "./overview-home.js";
 import { createReadingDetails, readingIdentityMarkup } from "./reading-details.js";
 import { createBookCoverPreview } from "./reading-preview.js";
 import { createSteamLibrary } from "./steam-library.js?v=surface-cards";
-import { AI_COURSE_ID, createAiCourseView } from "./ai-course.js";
+import { AI_COURSE_ID, createAiCourseView } from "./ai-course.js?v=public-knowledge";
 import { createStudyProgress, formatStudyTime, knowledgeTitle, renderStudyIndex } from "./knowledge-study.js";
 
 const reduceMotionPreference = matchMedia("(prefers-reduced-motion: reduce)");
