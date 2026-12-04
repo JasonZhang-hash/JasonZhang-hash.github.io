@@ -3,8 +3,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  schedule:
-    - cron: '17 * * * *'
 
 permissions: {}
 concurrency:
@@ -15,38 +13,22 @@ jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-    outputs:
-      publish: ${{ steps.sync.outputs.publish }}
+      contents: read
     steps:
       - uses: actions/checkout@v6
         with:
           ref: main
-          fetch-depth: 0
-      - name: Synchronize published website
-        id: sync
-        run: |
-          git fetch --no-tags https://github.com/ZjxJason-hash/ZjxJason-hash.github.io.git refs/heads/main
-          if ! git merge-base --is-ancestor FETCH_HEAD HEAD; then
-            git -c user.name="Jasonce publisher" -c user.email="publisher@users.noreply.github.com" merge --no-edit FETCH_HEAD
-            git push origin HEAD:main
-            echo "publish=true" >> "$GITHUB_OUTPUT"
-          elif [ "$GITHUB_EVENT_NAME" != "schedule" ]; then
-            echo "publish=true" >> "$GITHUB_OUTPUT"
-          fi
+          persist-credentials: false
       - name: Prepare public files
-        if: steps.sync.outputs.publish == 'true'
         run: |
           mkdir "$RUNNER_TEMP/site"
           git archive HEAD -- . ':(exclude).github' | tar -x -C "$RUNNER_TEMP/site"
       - uses: actions/upload-pages-artifact@v4
-        if: steps.sync.outputs.publish == 'true'
         with:
           path: ${{ runner.temp }}/site
 
   deploy:
     needs: build
-    if: needs.build.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -58,4 +40,3 @@ jobs:
       - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v4
-
