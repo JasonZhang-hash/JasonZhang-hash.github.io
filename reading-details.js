@@ -1,3 +1,4 @@
+import { publicAbout } from "./about-data.js";
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 const safeImage = value => /^https:\/\//i.test(String(value || '')) ? value : '';
 const safeLink = value => /^(https:\/\/|weread:\/\/)/i.test(String(value || '')) ? value : '';
@@ -91,6 +92,10 @@ export function createReadingDetails({ parent, onOpen, onClose, profile }) {
   async function load() {
     const ticket = ++requestNumber, book = currentBook;
     const content = dialog.querySelector('[data-reading-content]');
+    if (publicAbout) {
+      content.innerHTML = completionMarkup(book, profile);
+      return;
+    }
     content.setAttribute('aria-busy', 'true');
     content.innerHTML = completionMarkup(book, profile) + '<p class="reading-detail__status" role="status">Loading reading history…</p>';
     try {

@@ -1,3 +1,4 @@
+import { fetchAbout } from "./about-data.js";
 const titleOrder = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
 const artworkRoot = "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps";
@@ -162,7 +163,7 @@ export function createSteamLibrary(escapeText) {
     const controller = new AbortController();
     detailRequest = controller;
     try {
-      const response = await fetch(`/api/steam/game?appId=${appId}`, { cache: "no-store", signal: controller.signal });
+      const response = await fetchAbout(`/api/steam/game?appId=${appId}`, { cache: "no-store", signal: controller.signal });
       const result = await response.json();
       if (detailRequest !== controller || !dialog.open) return;
       if (!response.ok || !result.available) {

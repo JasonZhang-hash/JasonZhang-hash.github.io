@@ -1,3 +1,4 @@
+import { fetchAbout, publicAbout } from "./about-data.js";
 import { createReadingMotion, createReadingNavigator } from "./reading-motion.js";
 import { knowledgeArticleMarkup } from "./knowledge-reader.js";
 import { observeProjectCaseCopy, projectCaseStudyMarkup, projectFeatureVideos } from "./project-case-study.js";
@@ -20,7 +21,7 @@ const knowledgeState = { payload: null, collections: [], activeCollection: null,
 const readingLifeState = { timer: 0, request: null, bookBank: null, finishedSignature: "", finishedDisplayCount: 0 };
 const steamLifeState = { timer: 0, request: null };
 let duolingoRefreshTimer = 0;
-const publicMode = document.querySelector('meta[name="jasonce-data-mode"]')?.content === "public";
+const publicMode = publicAbout;
 const snapshotMode = publicMode || document.querySelector('meta[name="jasonce-data-mode"]')?.content === "snapshot";
 
 function scheduleAboutRefresh(refresh, { pauseInBookBank = false } = {}) {
@@ -799,17 +800,12 @@ function renderAbout() {
     const [title, note] = splitRecord(record);
     return `<article><span>${String.fromCharCode(65 + index)}</span><h2>${escapeText(title)}</h2><p>${escapeText(note)}</p></article>`;
   }).join("");
-  if (publicMode) {
-    document.querySelector("#readingLife").hidden = true;
-    document.querySelector(".steam-life").hidden = true;
-    return;
-  }
   renderReadingField();
   renderSteamField();
-  if (!snapshotMode) {
+  if (!snapshotMode || publicMode) {
     void import("./codex-activity.js").then(({ renderCodexActivity }) => renderCodexActivity());
   }
-  if (!duolingoRefreshTimer) {
+  if (!publicMode && !duolingoRefreshTimer) {
     void refreshDuolingo();
     duolingoRefreshTimer = scheduleAboutRefresh(refreshDuolingo);
   }
@@ -878,7 +874,7 @@ async function refreshSteamLife() {
   if (steamLifeState.request) return steamLifeState.request;
   const status = document.querySelector("#steamSyncStatus");
   const message = document.querySelector("#steamProfileMessage");
-  steamLifeState.request = fetch("/api/steam", { cache: "no-store" })
+  steamLifeState.request = fetchAbout("/api/steam", { cache: "no-store" })
     .then(async (response) => {
       const data = await response.json();
       if (!response.ok || !data.available) throw new Error(data.error || "unavailable");
@@ -1536,7 +1532,7 @@ function renderFinishedLibrary(books = [], totalCount = books.length, profile = 
 async function refreshReadingLife() {
   if (readingLifeState.request) return readingLifeState.request;
   const status = document.querySelector("#readingSyncStatus");
-  readingLifeState.request = fetch("/api/weread", { cache: "no-store" })
+  readingLifeState.request = fetchAbout("/api/weread", { cache: "no-store" })
     .then(async (response) => {
       const data = await response.json();
       if (!response.ok || !data.available) throw new Error(data.error || "unavailable");
