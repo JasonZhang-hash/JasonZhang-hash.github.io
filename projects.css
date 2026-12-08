@@ -377,3 +377,49 @@ html.project-preview-open { overflow:hidden; }
 .project-gallery-card__facts p { max-width: 72ch; margin: 0; font: 400 16px/1.5 "Segoe UI", sans-serif; }
 .project-gallery-card__facts .project-gallery-card__role { color: #c4cdd3; font-size: 14px; }
 .project-gallery-card__title strong { color: #fff; text-shadow: 0 1px 8px #061019; }
+
+/* Documentary covers keep their full frame, with the title in its own column. */
+.project-gallery-card__frame:has(.project-art__image) {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  grid-template-areas: "title photo";
+  align-items: center;
+  gap: clamp(12px, 2vw, 28px);
+  height: auto;
+}
+.project-gallery-card__frame:has(.project-art__image) .project-gallery-card__title {
+  grid-area: title;
+  position: static;
+  width: auto;
+  padding: clamp(14px, 2vw, 32px);
+  transform: none;
+  will-change: auto;
+}
+.project-gallery-card__media:has(.project-art__image) {
+  grid-area: photo;
+  position: relative;
+  inset: auto;
+  background: transparent;
+}
+.project-gallery-card__media:has(.project-art__image)::after { display: none; }
+.project-gallery-card__media > img.project-art__image {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: min(52svh, 24rem);
+  margin-inline: auto;
+  object-fit: contain;
+  transform: none;
+  will-change: auto;
+}
+@media (max-width: 600px) {
+  .project-gallery-card__frame:has(.project-art__image) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "photo" "title";
+    gap: 0;
+  }
+  .project-gallery-card__frame:has(.project-art__image) .project-gallery-card__title {
+    padding: 16px 10px 12px;
+  }
+}

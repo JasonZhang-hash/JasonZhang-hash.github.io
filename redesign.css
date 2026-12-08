@@ -359,7 +359,8 @@ body[data-route="atlas"] { height:100dvh; padding-top:0; overflow:hidden; }
 .current-reading__cover { position:relative; display:block; aspect-ratio:2/3; overflow:hidden; border:1px solid rgba(219,230,235,.42); background:rgba(15,30,42,.82); box-shadow:20px 24px 46px rgba(0,0,0,.34); transform:perspective(900px) rotateY(4deg) rotateZ(-1.4deg); transition:transform 320ms cubic-bezier(.2,.75,.2,1),box-shadow 320ms ease; }
 .current-reading__cover::after { position:absolute; inset:0; border:1px solid rgba(255,255,255,.12); content:""; pointer-events:none; }
 .current-reading__cover:hover,.current-reading__cover:focus-visible { box-shadow:10px 17px 28px rgba(0,0,0,.42); transform:perspective(900px) rotateY(0) rotateZ(0) translateY(-6px); }
-.current-reading__cover img { width:100%; height:100%; object-fit:cover; }
+.current-reading__cover:has(img) { aspect-ratio:auto; }
+.current-reading__cover img { display:block; width:100%; height:auto; }
 .current-reading__monogram { display:grid; width:100%; height:100%; place-items:center; color:var(--lab-signal); font:500 72px/1 "Noto Serif SC",serif; }
 .reading-companion { grid-column:1/-1; max-width:760px; margin:0 0 4px; color:rgba(224,229,231,.78); font:500 clamp(15px,1.25vw,19px)/1.55 "Bahnschrift","Microsoft YaHei",sans-serif; }
 .reading-companion time { color:var(--lab-paper); }
