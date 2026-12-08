@@ -548,6 +548,11 @@ function renderProjects() {
   hideProjectPreview();
   queueProjectParallax();
 }
+document.querySelector("#projectIndex").addEventListener("load", (event) => {
+  const image = event.target;
+  if (!image.matches(".project-art__image") || !image.naturalHeight) return;
+  image.closest(".project-gallery-card__frame")?.classList.toggle("is-panoramic", image.naturalWidth / image.naturalHeight >= 2.5);
+}, true);
 document.querySelector("#projectIndex").addEventListener("pointerover", (event) => {
   if (touchProjectPreviewMedia.matches || event.pointerType !== "mouse" || projectPreviewPortal.classList.contains("is-touch-open")) return;
   const row = event.target.closest("[data-project-slug]");

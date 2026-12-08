@@ -413,6 +413,14 @@ html.project-preview-open { overflow:hidden; }
   transform: none;
   will-change: auto;
 }
+.project-gallery-card__frame.is-panoramic:has(.project-art__image) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "photo" "title";
+  gap: 0;
+}
+.project-gallery-card__frame.is-panoramic .project-gallery-card__title {
+  padding-block: 14px;
+}
 @media (max-width: 600px) {
   .project-gallery-card__frame:has(.project-art__image) {
     grid-template-columns: minmax(0, 1fr);
