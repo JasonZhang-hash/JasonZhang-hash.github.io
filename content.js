@@ -546,6 +546,7 @@ function renderProjects() {
   document.querySelector("#projectStripA").innerHTML = projectStripMarkup(groups, 0);
   document.querySelector("#projectStripB").innerHTML = projectStripMarkup(groups.reverse(), 1);
   hideProjectPreview();
+  queueProjectStrips();
   queueProjectParallax();
 }
 document.querySelector("#projectIndex").addEventListener("load", (event) => {
@@ -587,6 +588,7 @@ const previewMotion = {
   anchor:null,
 };
 
+let previewFrame = 0;
 function setPreviewTarget(clientX, clientY, anchor = previewMotion.anchor) {
   const preview = document.querySelector("#projectPreview");
   if (anchor) previewMotion.anchor = anchor;
@@ -596,35 +598,35 @@ function setPreviewTarget(clientX, clientY, anchor = previewMotion.anchor) {
   const rect = previewMotion.anchor?.getBoundingClientRect?.();
   const anchorCenter = rect ? rect.top + rect.height * .5 : clientY;
   const verticalIntent = Math.max(-80, Math.min(80, (clientY - anchorCenter) * .55));
+  if (!previewFrame && previewMotion.active) previewFrame = requestAnimationFrame(animateProjectPreview);
   const previewHalf = (preview.offsetHeight || Math.min(520, innerHeight * .5)) * .5;
   previewMotion.targetY = Math.max(previewHalf + 16, Math.min(innerHeight - previewHalf - 16, anchorCenter + verticalIntent));
 }
 
 function animateProjectPreview() {
-  if (document.hidden || document.body.dataset.route !== "projects") {
-    requestAnimationFrame(animateProjectPreview);
-    return;
-  }
+  previewFrame = 0;
+  if (!previewMotion.active || document.hidden || document.body.dataset.route !== "projects") return;
   const preview = document.querySelector("#projectPreview");
-  if (previewMotion.active) {
-    const xEase = reduceMotionPreference.matches ? 1 : .08;
-    const yEase = reduceMotionPreference.matches ? 1 : .14;
-    previewMotion.x += (previewMotion.targetX - previewMotion.x) * xEase;
-    previewMotion.y += (previewMotion.targetY - previewMotion.y) * yEase;
-    preview.style.setProperty("--preview-left", `${previewMotion.x}px`);
-    preview.style.setProperty("--preview-top", `${previewMotion.y}px`);
+  const xEase = reduceMotionPreference.matches ? 1 : .08;
+  const yEase = reduceMotionPreference.matches ? 1 : .14;
+  previewMotion.x += (previewMotion.targetX - previewMotion.x) * xEase;
+  previewMotion.y += (previewMotion.targetY - previewMotion.y) * yEase;
+  preview.style.setProperty("--preview-left", `${previewMotion.x}px`);
+  preview.style.setProperty("--preview-top", `${previewMotion.y}px`);
+  if (Math.abs(previewMotion.targetX - previewMotion.x) + Math.abs(previewMotion.targetY - previewMotion.y) > .1) {
+    previewFrame = requestAnimationFrame(animateProjectPreview);
   }
-  requestAnimationFrame(animateProjectPreview);
 }
-requestAnimationFrame(animateProjectPreview);
 
 let projectParallaxFrame = 0;
 function updateProjectParallax() {
   projectParallaxFrame = 0;
   const viewportHeight = innerHeight || 1;
   const visibleTop = Math.max(0, document.querySelector(".site-nav")?.getBoundingClientRect().bottom || 0);
-  document.querySelectorAll(".project-gallery-card").forEach((card) => {
-    const rect = card.querySelector(".project-gallery-card__frame").getBoundingClientRect();
+  const cards = document.querySelectorAll(".project-gallery-card:has(.project-gallery-card__media > .project-art)");
+  const positions = Array.from(cards, card => card.querySelector(".project-gallery-card__frame").getBoundingClientRect());
+  cards.forEach((card, index) => {
+    const rect = positions[index];
     const travel = Math.max(1, viewportHeight - visibleTop - rect.height);
     const positionInViewport = Math.max(0, Math.min(1, (rect.top - visibleTop) / travel));
     const titlePosition = reduceMotionPreference.matches
@@ -637,7 +639,7 @@ function updateProjectParallax() {
 }
 
 function queueProjectParallax() {
-  if (projectParallaxFrame) return;
+  if (projectParallaxFrame || routeParts()[0] !== "projects" || routeParts()[1]) return;
   projectParallaxFrame = requestAnimationFrame(updateProjectParallax);
 }
 
@@ -675,28 +677,41 @@ document.querySelector("#projectFilmstrip").addEventListener("pointerdown", reme
 document.querySelector("#projectFilmstrip").addEventListener("click", handleProjectTouchPreview);
 
 const projectStripMotion = { target:scrollY * .72, position:scrollY * .72 };
-addEventListener("scroll", () => {
+const stripA = document.querySelector("#projectStripA");
+const stripB = document.querySelector("#projectStripB");
+let stripWidthA = 0;
+let stripWidthB = 0;
+const stripObserver = new ResizeObserver(() => {
+  stripWidthA = stripA.scrollWidth / 2;
+  stripWidthB = stripB.scrollWidth / 2;
+  queueProjectStrips();
+});
+stripObserver.observe(stripA);
+stripObserver.observe(stripB);
+let stripFrame = 0;
+function queueProjectStrips() {
+  if (document.hidden || routeParts()[0] !== "projects" || routeParts()[1]) return;
   projectStripMotion.target = scrollY * .72;
-}, { passive:true });
-function animateProjectStrips() {
-  if (document.hidden || document.body.dataset.route !== "projects") {
-    requestAnimationFrame(animateProjectStrips);
-    return;
-  }
-  projectStripMotion.position += (projectStripMotion.target - projectStripMotion.position) * .075;
-  const stripA = document.querySelector("#projectStripA");
-  const stripB = document.querySelector("#projectStripB");
-  if (stripA && stripB) {
-    const widthA = stripA.scrollWidth / 2 || 1;
-    const widthB = stripB.scrollWidth / 2 || 1;
-    const a = ((projectStripMotion.position % widthA) + widthA) % widthA;
-    const b = ((projectStripMotion.position * .82 % widthB) + widthB) % widthB;
-    stripA.style.transform = `translate3d(${-a}px,0,0)`;
-    stripB.style.transform = `translate3d(${b - widthB}px,0,0)`;
-  }
-  requestAnimationFrame(animateProjectStrips);
+  if (!stripFrame) stripFrame = requestAnimationFrame(animateProjectStrips);
 }
-requestAnimationFrame(animateProjectStrips);
+addEventListener("scroll", queueProjectStrips, { passive:true });
+addEventListener("resize", queueProjectStrips);
+addEventListener("hashchange", queueProjectStrips);
+document.addEventListener("visibilitychange", queueProjectStrips);
+function animateProjectStrips() {
+  stripFrame = 0;
+  if (document.hidden || routeParts()[0] !== "projects" || routeParts()[1]) return;
+  const remaining = projectStripMotion.target - projectStripMotion.position;
+  const settled = Math.abs(remaining) < .1 || reduceMotionPreference.matches;
+  projectStripMotion.position = settled ? projectStripMotion.target : projectStripMotion.position + remaining * .075;
+  if (stripWidthA && stripWidthB) {
+    const a = ((projectStripMotion.position % stripWidthA) + stripWidthA) % stripWidthA;
+    const b = ((projectStripMotion.position * .82 % stripWidthB) + stripWidthB) % stripWidthB;
+    stripA.style.transform = `translate3d(${-a}px,0,0)`;
+    stripB.style.transform = `translate3d(${b - stripWidthB}px,0,0)`;
+  }
+  if (!settled) stripFrame = requestAnimationFrame(animateProjectStrips);
+}
 
 function renderNotes() {
   const notes = itemsOfType("note");
@@ -791,9 +806,11 @@ function setupNotesRail(rail) {
   new ResizeObserver(measure).observe(rail);
 }
 
+let aboutReady = false;
 function renderAbout() {
   const profile = itemsOfType("about")[0];
-  if (!profile) return;
+  if (!profile || aboutReady) return;
+  aboutReady = true;
   document.querySelector("#aboutThesis").innerHTML = `<span>DIRECTION / JASON ZHANG</span><h1>${escapeText(profile.thesis || profile.summary)}</h1>`;
   const path = Array.isArray(profile.path) ? profile.path : [];
   document.querySelector("#aboutTrajectory").innerHTML = path.map((record) => {
@@ -2015,6 +2032,7 @@ function renderRouteDetailNow() {
   document.querySelector(".project-photo-dialog")?.close();
   hideProjectPreview();
   const [route, slug] = routeParts();
+  if (route === "about") renderAbout();
   const courseActive = route === "knowledge" && slug?.split("#")[0] === AI_COURSE_ID;
   if (!courseActive) aiCourseView.close();
   const item = slug ? linkedItem(slug) : null;
@@ -2163,7 +2181,7 @@ function globalPanelMarkup() {
 let contactCurveFrame = 0;
 function updateContactCurves() {
   contactCurveFrame = 0;
-  document.querySelectorAll(".contact-panel").forEach((panel) => {
+  document.querySelectorAll(".page.is-active .contact-panel").forEach((panel) => {
     const rect = panel.getBoundingClientRect();
     const flattenDistance = Math.min(innerHeight * .84, Math.max(320, panel.offsetHeight));
     const progress = Math.max(0, Math.min(1, (innerHeight - rect.top) / flattenDistance));
@@ -2179,6 +2197,7 @@ function setupGlobalPanels() {
     if (!contactCurveFrame) contactCurveFrame = requestAnimationFrame(updateContactCurves);
   }, { passive:true });
   addEventListener("resize", updateContactCurves, { passive:true });
+  addEventListener("hashchange", updateContactCurves);
 }
 
 function setupRevealObserver() {
@@ -2211,7 +2230,7 @@ async function loadContent() {
     renderLiveSignals();
     renderProjects();
     renderNotes();
-    renderAbout();
+    if (!publicMode) renderAbout();
     renderKnowledgeList();
     renderRouteDetail();
     setupGlobalPanels();

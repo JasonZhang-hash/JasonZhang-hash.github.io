@@ -47,12 +47,20 @@ const VANDAL = Object.freeze({
   yawSwitchChance: 0.10,
 });
 
+let cursorFrame = 0;
+function requestCursorFrame() {
+  if (!cursorFrame && !document.hidden && document.body.classList.contains("cursor-enabled")) {
+    cursorFrame = requestAnimationFrame(animateCursor);
+  }
+}
+
 if (finePointer && !reduceMotion) {
   document.body.classList.add("cursor-enabled");
   addEventListener("pointermove", (event) => {
     if (pointer.firing && (event.buttons & 1) === 0) stopFiring();
     pointer.x = event.clientX;
     pointer.y = event.clientY;
+    requestCursorFrame();
     cursor.classList.remove("cursor--hidden");
     const target = event.target.closest("[data-cursor]");
     setCursorMode(target?.dataset.cursor || "track");
@@ -70,6 +78,8 @@ function setCursorMode(mode) {
 }
 
 function animateCursor() {
+  cursorFrame = 0;
+  if (!document.body.classList.contains("cursor-enabled") || document.hidden) return;
   const now = performance.now();
   if (!pointer.firing && pointer.recoveryStartedAt) {
     const progress = clamp((now - pointer.recoveryStartedAt) / VANDAL.recoveryTime, 0, 1);
@@ -100,9 +110,8 @@ function animateCursor() {
   cursor.style.setProperty("--lag-x", `${lagX}px`);
   cursor.style.setProperty("--lag-y", `${lagY}px`);
   cursor.style.transform = `translate3d(${pointer.x - 27 + pointer.recoilTargetX}px,${pointer.y - 27 + pointer.recoilTargetY}px,0)`;
-  requestAnimationFrame(animateCursor);
+  if (pointer.firing || pointer.recoveryStartedAt || Math.abs(lagX) + Math.abs(lagY) > 0.08) requestCursorFrame();
 }
-animateCursor();
 
 let fireTimer = null;
 let shotPulseTimer = null;
@@ -188,6 +197,7 @@ function shoot(x = pointer.x, y = pointer.y) {
   lastShot = now;
   cursor.dataset.shotCount = String(Number(cursor.dataset.shotCount || 0) + 1);
   const shot = applyVandalRecoil(now);
+  requestCursorFrame();
   cursor.classList.remove("is-shot");
   void cursor.offsetWidth;
   cursor.classList.add("is-shot");
@@ -236,6 +246,7 @@ function stopFiring() {
   cursor.classList.remove("is-firing", "is-shot");
   if (wasFiring) {
     pointer.recoveryStartedAt = performance.now();
+    requestCursorFrame();
     pointer.recoveryFromX = pointer.recoilTargetX;
     pointer.recoveryFromY = pointer.recoilTargetY;
   }
@@ -267,6 +278,8 @@ let flowNodes = [];
 let flowParallaxX = 0;
 let flowParallaxY = 0;
 let flowFrame = 0;
+let flowIdleTimer = 0;
+let flowActiveUntil = 0;
 let flowLastTime = 0;
 
 function requestFlowFrame() {
@@ -274,7 +287,7 @@ function requestFlowFrame() {
 }
 
 function resizeFlow() {
-  const ratio = Math.min(devicePixelRatio || 1, 2);
+  const ratio = Math.min(devicePixelRatio || 1, 1);
   const rect = flowCanvas.getBoundingClientRect();
   flowCanvas.width = Math.round(rect.width * ratio);
   flowCanvas.height = Math.round(rect.height * ratio);
@@ -364,8 +377,11 @@ function drawFlow(time) {
     const first = flowNodes[index];
     for (let next = index + 1; next < flowNodes.length; next += 1) {
       const second = flowNodes[next];
-      const distance = Math.hypot(first.x - second.x, first.y - second.y);
-      if (distance > 124) continue;
+      const dx = first.x - second.x;
+      const dy = first.y - second.y;
+      const squared = dx * dx + dy * dy;
+      if (squared > 124 * 124) continue;
+      const distance = Math.sqrt(squared);
       flowContext.strokeStyle = `rgba(120,190,208,${(1 - distance / 124) * 0.36})`;
       flowContext.lineWidth = 0.72;
       flowContext.beginPath();
@@ -397,7 +413,11 @@ function drawFlow(time) {
     flowContext.arc(node.x, node.y, node.size, 0, Math.PI * 2);
     flowContext.fill();
   });
-  if (!staticFlow) requestFlowFrame();
+  if (!staticFlow) {
+    clearTimeout(flowIdleTimer);
+    if (time < flowActiveUntil) requestFlowFrame();
+    else flowIdleTimer = setTimeout(requestFlowFrame, 24);
+  }
 }
 
 function releaseFlowPointer() {
@@ -410,6 +430,9 @@ addEventListener("pointermove", (event) => {
     flowPointer.trailX = event.clientX;
     flowPointer.trailY = event.clientY;
   }
+  flowActiveUntil = performance.now() + 300;
+  clearTimeout(flowIdleTimer);
+  requestFlowFrame();
   flowPointer.active = true;
   flowPointer.x = event.clientX;
   flowPointer.y = event.clientY;
@@ -423,6 +446,7 @@ flowMotionPreference.addEventListener("change", () => {
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     releaseFlowPointer();
+    clearTimeout(flowIdleTimer);
     cancelAnimationFrame(flowFrame);
     flowFrame = 0;
     flowLastTime = 0;
@@ -539,7 +563,6 @@ function renderRoute() {
 }
 addEventListener("hashchange", renderRoute);
 if (!location.hash || !routes.includes(getRawRoute())) history.replaceState(null, "", "#/overview");
-renderRoute();
 
 const masthead = document.querySelector(".masthead");
 let heroScrollFrame = 0;
@@ -616,8 +639,13 @@ function resizeAtlas() {
   return rect;
 }
 
+let atlasFrame = 0;
+function requestAtlasFrame() {
+  if (!atlasFrame && activeRoute === "atlas" && !document.hidden) atlasFrame = requestAnimationFrame(drawAtlas);
+}
+
 async function activateAtlas() {
-  resizeAtlas();
+  requestAtlasFrame();
   if (graph.loaded || graph.loading) return;
   graph.loading = true;
   try {
@@ -630,6 +658,7 @@ async function activateAtlas() {
     const nodeCount = graph.nodes.reduce((count, node) => count + (node.resolved ? 1 : 0), 0);
     graphStats.textContent = `${payload.vaultName} / ${nodeCount} notes / ${graph.links.length} links`;
     graph.loaded = true;
+    requestAtlasFrame();
   } catch (error) {
     atlasLoading.textContent = `GRAPH ERROR / ${error.message}`;
     graphStats.textContent = "Vault graph unavailable";
@@ -737,6 +766,7 @@ function buildGraph(payload) {
   applySettingsToControls();
   fitGraph();
   graph.alpha = 1;
+  requestAtlasFrame();
 }
 
 function isVisibleNode(node) {
@@ -817,8 +847,10 @@ function screenToWorld(x, y, rect) {
 }
 
 function drawAtlas() {
+  atlasFrame = 0;
+  if (activeRoute !== "atlas" || document.hidden) return;
   const rect = resizeAtlas();
-  if (!rect?.width) return requestAnimationFrame(drawAtlas);
+  if (!rect.width || !rect.height) return;
   atlasContext.clearRect(0, 0, rect.width, rect.height);
   if (graph.loaded && activeRoute === "atlas") {
     simulateGraph();
@@ -873,9 +905,10 @@ function drawAtlas() {
       }
     });
   }
-  requestAnimationFrame(drawAtlas);
+  if (graph.loaded && graph.alpha >= 0.002) requestAtlasFrame();
 }
-requestAnimationFrame(drawAtlas);
+document.addEventListener("visibilitychange", requestAtlasFrame);
+new ResizeObserver(requestAtlasFrame).observe(atlasCanvas);
 
 function nodeAt(clientX, clientY) {
   if (!graph.loaded) return null;
@@ -905,6 +938,7 @@ atlasCanvas.addEventListener("pointerdown", (event) => {
   atlasCanvas.setPointerCapture(event.pointerId);
 });
 atlasCanvas.addEventListener("pointermove", (event) => {
+  requestAtlasFrame();
   const rect = atlasCanvas.getBoundingClientRect();
   if (graph.dragged) {
     const world = screenToWorld(event.clientX - rect.left, event.clientY - rect.top, rect);
@@ -936,10 +970,12 @@ atlasCanvas.addEventListener("click", (event) => {
   if (node?.route) location.hash = node.route;
 });
 atlasCanvas.addEventListener("pointerleave", () => {
+  requestAtlasFrame();
   if (!graph.dragged) graph.hovered = null;
   atlasTooltip.style.display = "none";
 });
 atlasCanvas.addEventListener("wheel", (event) => {
+  requestAtlasFrame();
   event.preventDefault();
   const rect = atlasCanvas.getBoundingClientRect();
   const mouseX = event.clientX - rect.left;
@@ -978,6 +1014,7 @@ ranges.forEach(([inputId, outputId, key, digits, reheats = true]) => {
     graph.settings[key] = Number(event.target.value);
     document.querySelector(`#${outputId}`).textContent = graph.settings[key].toFixed(digits);
     if (reheats) graph.alpha = 0.85;
+    requestAtlasFrame();
   });
 });
 
@@ -995,9 +1032,9 @@ function applySettingsToControls() {
 document.querySelector("#resetGraph").addEventListener("click", () => {
   if (graph.sourcePayload) buildGraph(graph.sourcePayload);
 });
-document.querySelector("#playGraph").addEventListener("click", () => { graph.alpha = 1; });
-graphSearch.addEventListener("input", () => { graph.search = graphSearch.value.trim(); });
-[showLabels, showUnresolved, showOrphans, showArrows].forEach((input) => input.addEventListener("change", () => { graph.alpha = Math.max(graph.alpha, 0.15); }));
+document.querySelector("#playGraph").addEventListener("click", () => { graph.alpha = 1; requestAtlasFrame(); });
+graphSearch.addEventListener("input", () => { graph.search = graphSearch.value.trim(); requestAtlasFrame(); });
+[showLabels, showUnresolved, showOrphans, showArrows].forEach((input) => input.addEventListener("change", () => { graph.alpha = Math.max(graph.alpha, 0.15); requestAtlasFrame(); }));
 
 // Clock and resize ---------------------------------------------------------
 setInterval(() => {
@@ -1008,6 +1045,10 @@ setInterval(() => {
 
 addEventListener("resize", () => {
   resizeFlow();
-  resizeAtlas();
-  if (graph.loaded) fitGraph();
+  if (activeRoute === "atlas") {
+    if (graph.loaded) fitGraph();
+    requestAtlasFrame();
+  }
 });
+
+renderRoute();
