@@ -1,0 +1,63 @@
+:root { --hero-height:clamp(176px,23svh,244px); }
+.masthead {
+  background:linear-gradient(100deg,#07101ad9 12%,#091927a6 66%,#0d1529a8);
+}
+.masthead__grid { opacity:.75; background-size:32px 32px; }
+.hero-wordmark { top:50%; width:max-content; left:max(6vw,calc((100% - 1320px)/2)); }
+.hero-wordmark h1 { font-size:clamp(54px,7.2vw,104px); }
+.hero-wordmark h1 b::after { height:2px; transform-origin:left; }
+.hero-wordmark__replay { position:absolute; z-index:4; inset:-14px -8px -38px; border:0; background:none; }
+.signal-replay {
+  position:absolute; left:3px; top:calc(100% + 18px); opacity:0; transition:opacity 150ms;
+  color:#a9c2d1; font:12px/1.4 "Cascadia Mono",monospace;
+}
+.hero-wordmark:is(:hover,:focus-within) .signal-replay { opacity:1; }
+.signal-plot { position:absolute; inset:12% 0 12% 34%; pointer-events:none; }
+.signal-plot svg { display:block; width:100%; height:100%; overflow:visible; }
+.signal-veil,.signal-skip { display:none; }
+@media (max-width:760px) {
+  :root { --hero-height:clamp(138px,19svh,176px); }
+  .hero-wordmark { left:5vw; }
+  .hero-wordmark h1 { font-size:clamp(40px,12.2vw,68px); }
+  .signal-plot { inset:16% -6% 16% 50%; }
+  .signal-replay { display:none; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .signal-intro .signal-veil {
+    display:block; position:fixed; z-index:1100; inset:0;
+    background:radial-gradient(ellipse at 58% 50%,#102536 0%,#060f19 65%);
+    animation:signal-fade 1.9s both;
+  }
+  .signal-intro .masthead {
+    z-index:1101; background:transparent; border-color:transparent;
+    animation:signal-land 1.9s cubic-bezier(.65,0,.16,1) both;
+  }
+  .signal-intro .signal-skip {
+    display:block; position:fixed; z-index:1102; top:16px; right:20px;
+    padding:12px; background:none; border:0; font:13px "Aptos",sans-serif;
+    color:#c0d3df; cursor:pointer !important;
+  }
+  .signal-intro .hero-wordmark__replay { pointer-events:none; }
+  .signal-intro .signal-replay { opacity:0; }
+  .signal-intro .signal-plot { animation:signal-sweep 1.03s .12s cubic-bezier(.34,.04,.18,1) both; }
+  .signal-intro .masthead__grid { animation:signal-grid 1.9s both; }
+  .signal-intro .hero-wordmark h1 > * { animation:signal-type .55s cubic-bezier(.2,.7,.24,1) both; }
+  .signal-intro .hero-wordmark h1 b { animation-delay:.16s; }
+  .signal-intro .hero-wordmark h1 span:last-child { animation-delay:.32s; }
+  .signal-intro .hero-wordmark h1 b::after { animation:signal-on .42s .32s ease-out both; }
+}
+@keyframes signal-land {
+  0%,56% { transform:translateY(calc(50svh - 50%)); }
+  100% { transform:none; }
+}
+@keyframes signal-type {
+  from { opacity:0; transform:translateY(.24em); }
+  to { opacity:1; transform:none; }
+}
+@keyframes signal-on { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+@keyframes signal-sweep { from { clip-path:inset(0 100% 0 0); } to { clip-path:inset(0); } }
+@keyframes signal-grid { 0%,60% { opacity:0; } 100% { opacity:.75; } }
+@keyframes signal-fade { 0%,58% { opacity:1; } 100% { opacity:0; } }
+@media (prefers-reduced-motion:reduce) {
+  .hero-wordmark__replay,.signal-replay { display:none; }
+}

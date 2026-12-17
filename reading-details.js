@@ -9,7 +9,7 @@ const duration = value => {
 };
 const dateLabel = value => value ? new Intl.DateTimeFormat('en-GB', { day:'numeric', month:'short', year:'numeric', timeZone:'UTC' }).format(new Date(value + 'T00:00:00Z')) : 'Not available';
 const posterDuration = value => {
-  if (value == null) return 'Not reported';
+  if (value < 60) return Math.round(value) + '<span>sec</span>';
   const minutes = Math.round(value / 60), hours = Math.floor(minutes / 60);
   return hours ? `${hours}<span>h</span> ${minutes % 60}<span>m</span>` : `${minutes}<span>min</span>`;
 };
@@ -24,20 +24,35 @@ export function readingIdentityMarkup(profile, className = 'reading-identity') {
   return `<div class="${escape(className)}">${avatar ? `<img src="${escape(avatar)}" alt="" referrerpolicy="no-referrer">` : ''}<div><strong>${escape(profile.name)}</strong>${profile.signature ? `<p>${escape(profile.signature)}</p>` : ''}</div></div>`;
 }
 
-function completionMarkup(book, profile, data) {
+function completionMarkup(book, data = book.reading || {}) {
   const cover = safeImage(book.cover), href = safeLink(book.href);
+  const metric = (label, value) => value ? `<div><dt>${label}</dt><dd>${value}</dd></div>` : '';
+  const dates = [
+    ['Started', data.firstRead],
+    ['Longest day', data.longestDate],
+    [data.finishedDate ? 'Finished' : 'Last read', data.finishedDate || data.lastRead || book.lastRead],
+  ].filter(([, date]) => /^\d{4}-\d{2}-\d{2}$/.test(date || ''));
+  const stats = [
+    metric('Reading time', data.totalSeconds && posterDuration(data.totalSeconds)),
+    metric('Reading days', data.readingDays),
+    metric('Per reading day', data.totalSeconds && data.readingDays && posterDuration(data.totalSeconds / data.readingDays)),
+    metric('Longest day', data.longestSeconds && posterDuration(data.longestSeconds)),
+  ].join('');
   return `<article class="reading-completion">
-    ${cover ? `<img class="reading-completion__cover" src="${escape(cover)}" alt="Cover of ${escape(book.title)}" referrerpolicy="no-referrer">` : ''}
-    ${readingIdentityMarkup(profile, 'reading-detail__identity')}
-    <h2 id="readingDetailTitle" class="reading-completion__finished">${data?.finishedDate ? `Finished <time datetime="${data.finishedDate}">${dateLabel(data.finishedDate)}</time><br>` : 'Finished reading<br>'}<span>${escape(book.title)}</span></h2>
-    ${data ? `<dl class="reading-completion__metrics">
-      <div><dt>Total reading time</dt><dd${data.totalSeconds == null ? ' class="is-unavailable"' : ''}>${posterDuration(data.totalSeconds)}</dd>${data.firstRead ? `<small>Started ${dateLabel(data.firstRead)}</small>` : ''}</div>
-      <div><dt>Reading days</dt><dd${data.readingDays == null ? ' class="is-unavailable"' : ''}>${data.readingDays == null ? 'Not reported' : data.readingDays+'<span> days</span>'}</dd>${data.lastRead ? `<small>Last read ${dateLabel(data.lastRead)}</small>` : ''}</div>
-      <div class="reading-completion__peak"><dt>Longest reading day</dt><dd${data.longestSeconds == null ? ' class="is-unavailable"' : ''}>${posterDuration(data.longestSeconds)}</dd>${data.longestDate ? `<small>${dateLabel(data.longestDate)}</small>` : ''}</div>
-    </dl><p class="reading-completion__number">${data.finishedIndex ? `<strong>${ordinal(data.finishedIndex)}</strong><span>book finished</span>` : '<span>Finished on WeRead</span>'}</p>` : ''}
+    <header class="reading-completion__head">
+      ${cover ? `<img class="reading-completion__cover" src="${escape(cover)}" alt="" referrerpolicy="no-referrer">` : ''}
+      <div>
+        <span class="reading-completion__edition">${data.finishedIndex ? 'My ' + ordinal(data.finishedIndex) + ' book on WeRead' : 'Finished on WeRead'}</span>
+        <h2 id="readingDetailTitle">${escape(book.title)}</h2>
+        <p>${escape(book.author)}</p>
+        ${book.category ? `<small>${escape(book.category.replace(/-/g,' · '))}</small>` : ''}
+      </div>
+    </header>
+    ${stats ? `<dl class="reading-completion__metrics">${stats}</dl>` : ''}
+    ${dates.length ? `<ol class="reading-completion__dates">${dates.map(([label,date]) =>
+      `<li>${label}<time datetime="${date}">${dateLabel(date)}</time></li>`).join('')}</ol>` : ''}
     </article>${href ? `<a class="reading-completion__link" href="${escape(href)}" target="_blank" rel="noopener noreferrer">Read on WeRead ↗</a>` : ''}`;
 }
-
 function dailyMarkup(days) {
   if (!days.length) return '<section class="reading-detail__history"><h3>Daily reading</h3><p>No daily records are available for this book.</p></section>';
   const first = Date.parse(days[0].date), last = Date.parse(days.at(-1).date), span = Math.max(86400000, last - first);
@@ -58,7 +73,7 @@ function dailyMarkup(days) {
   </section>`;
 }
 
-export function createReadingDetails({ parent, onOpen, onClose, profile }) {
+export function createReadingDetails({ parent, onOpen, onClose }) {
   const dialog = document.createElement('dialog');
   dialog.className = 'reading-detail';
   dialog.setAttribute('aria-labelledby', 'readingDetailTitle');
@@ -92,12 +107,10 @@ export function createReadingDetails({ parent, onOpen, onClose, profile }) {
   async function load() {
     const ticket = ++requestNumber, book = currentBook;
     const content = dialog.querySelector('[data-reading-content]');
-    if (publicAbout) {
-      content.innerHTML = completionMarkup(book, profile);
-      return;
-    }
+    content.innerHTML = completionMarkup(book);
+    if (publicAbout) return;
     content.setAttribute('aria-busy', 'true');
-    content.innerHTML = completionMarkup(book, profile) + '<p class="reading-detail__status" role="status">Loading reading history…</p>';
+    content.insertAdjacentHTML('beforeend', '<p class="reading-detail__status" role="status">Loading reading history…</p>');
     try {
       let record = cache.get(book.id);
       if (!record || Date.now() >= record.expiresAt) {
@@ -112,14 +125,14 @@ export function createReadingDetails({ parent, onOpen, onClose, profile }) {
       const dailyTotal = daily.reduce((sum, day) => sum + day.seconds, 0);
       const coverageNote = data.totalSeconds != null && daily.length && Math.abs(dailyTotal - data.totalSeconds) > 60
         ? ' Daily records may not cover the full cumulative total.' : '';
-      content.innerHTML = completionMarkup(book, profile, data) + `<details class="reading-detail__more"><summary>Explore daily reading${daily.length ? ' · '+daily.length+' recorded days' : ''}</summary>${dailyMarkup(daily)}</details><p class="reading-detail__source">Reading history from WeRead · Dates follow UTC+8.${coverageNote}</p>`;
+      content.innerHTML = completionMarkup(book, data) + `<details class="reading-detail__more"><summary>Explore daily reading${daily.length ? ' · '+daily.length+' recorded days' : ''}</summary>${dailyMarkup(daily)}</details><p class="reading-detail__source">Reading history from WeRead · Dates follow UTC+8.${coverageNote}</p>`;
       if (daily.length) showDay();
     } catch (error) {
       if (destroyed || !dialog.open || ticket !== requestNumber) return;
       const notice = error.message === 'snapshot-details-unavailable'
         ? '<p class="reading-detail__status" role="status">Daily reading history is unavailable in this preview.</p>'
         : '<div class="reading-detail__status" role="alert"><p>This reading history could not be loaded.</p><button type="button" data-retry-detail>Try again</button></div>';
-      content.innerHTML = completionMarkup(book, profile) + notice;
+      content.innerHTML = completionMarkup(book) + notice;
     } finally { if (!destroyed && ticket === requestNumber) content.removeAttribute('aria-busy'); }
   }
   return {
@@ -127,8 +140,17 @@ export function createReadingDetails({ parent, onOpen, onClose, profile }) {
     open(book) {
       if (!book.id || dialog.open || destroyed) return;
       currentBook = book;
-      dialog.innerHTML = '<div class="reading-detail__toolbar"><button type="button" data-close-reading>Back to shelf <span aria-hidden="true">×</span></button></div><div class="reading-detail__inner"><div data-reading-content></div></div>';
-      onOpen(); dialog.showModal(); dialog.focus({ preventScroll:true }); dialog.scrollTop = 0; load();
+      dialog.innerHTML = '<div class="reading-detail__toolbar"><span>My reading record</span><button type="button" data-close-reading>Back to shelf <span aria-hidden="true">×</span></button></div><div class="reading-detail__inner"><div data-reading-content></div></div>';
+      const source = parent.querySelector('.book-bank-tile:focus')?.getBoundingClientRect();
+      onOpen();
+      load();
+      dialog.showModal();
+      dialog.scrollTop = 0;
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const from = source ? `translate(${(source.left + source.width / 2 - innerWidth / 2) * .22}px,${(source.top + source.height / 2 - innerHeight / 2) * .22}px) scale(.84)` : 'translateY(20px) scale(.96)';
+        dialog.animate([{ opacity:0, transform:from }, { opacity:1, transform:'none' }],
+          { duration:350, easing:'cubic-bezier(.16,1,.3,1)' });
+      }
     },
     close,
     destroy() { destroyed = true; close(); dialog.remove(); cache.clear(); },

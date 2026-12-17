@@ -281,9 +281,23 @@ let flowFrame = 0;
 let flowIdleTimer = 0;
 let flowActiveUntil = 0;
 let flowLastTime = 0;
+let flowScrollTimer = 0;
+function flowPaused() {
+  return document.hidden || document.body.dataset.route === "knowledge" || document.body.classList.contains("book-bank-active") || flowScrollTimer !== 0;
+}
+
+addEventListener("scroll", () => {
+  if (flowMotionPreference.matches || document.body.dataset.route === "knowledge") return;
+  clearTimeout(flowScrollTimer);
+  flowScrollTimer = setTimeout(() => {
+    flowScrollTimer = 0;
+    requestFlowFrame();
+  }, 110);
+}, { passive:true });
+document.addEventListener("bookbankchange", requestFlowFrame);
 
 function requestFlowFrame() {
-  if (!flowFrame && !document.hidden && document.body.dataset.route !== "knowledge") flowFrame = requestAnimationFrame(drawFlow);
+  if (!flowFrame && !flowPaused()) flowFrame = requestAnimationFrame(drawFlow);
 }
 
 function resizeFlow() {
@@ -322,7 +336,7 @@ function flowImpulse(clientX, clientY, strength) {
 
 function drawFlow(time) {
   flowFrame = 0;
-  if (document.hidden || document.body.dataset.route === "knowledge") {
+  if (flowPaused()) {
     flowLastTime = 0;
     return;
   }
@@ -463,52 +477,15 @@ const routeProgress = document.querySelector("#routeProgress");
 let activeRoute = "overview";
 let routeTransitionTimer = null;
 let routeProgressFrame = 0;
-let routeLiftToken = 0;
-
-function animateScrollTo(target, duration = 420) {
-  if (Math.abs(target - scrollY) < 2) return Promise.resolve();
-  if (reduceMotion) {
-    scrollTo({ top: target, behavior: "instant" });
-    return Promise.resolve();
-  }
-  const start = scrollY;
-  const distance = target - start;
-  const startedAt = performance.now();
-  const token = ++routeLiftToken;
-  return new Promise((resolve) => {
-    function step(now) {
-      if (token !== routeLiftToken) return resolve();
-      const t = clamp((now - startedAt) / duration, 0, 1);
-      const c = 1.12;
-      const eased = 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2;
-      scrollTo({ top: start + distance * eased, behavior: "instant" });
-      if (t < 1) requestAnimationFrame(step);
-      else resolve();
-    }
-    requestAnimationFrame(step);
-  });
-}
-
-document.addEventListener("click", async (event) => {
-  if (event.defaultPrevented) return;
-  const link = event.target.closest("a[href^='#/']");
-  if (!link) return;
-  const nextRoute = link.getAttribute("href").replace(/^#\/?/, "").split("/")[0];
-  if (!routes.includes(nextRoute) || nextRoute === activeRoute || scrollY <= 4) return;
-  event.preventDefault();
-  document.body.classList.add("is-route-lifting");
-  await animateScrollTo(0);
-  document.body.classList.remove("is-route-lifting");
-  location.hash = link.hash;
-});
 
 function updateRouteProgress() {
   routeProgressFrame = 0;
   const maximum = Math.max(0, document.documentElement.scrollHeight - innerHeight);
   const progress = activeRoute === "atlas" || maximum < 2 ? 1 : clamp(scrollY / maximum, 0, 1);
   const percent = Math.round(progress * 100);
-  routeProgress.textContent = `${percent}%`;
   routeTrack.style.transform = `scaleX(${progress})`;
+  if (routeProgress.textContent === `${percent}%`) return;
+  routeProgress.textContent = `${percent}%`;
   routeTrack.parentElement.setAttribute("aria-label", `Page progress ${percent}%`);
 }
 
@@ -528,15 +505,15 @@ function renderRoute() {
     && /^#\/(knowledge|notes)\/.+/.test(location.hash);
   const previousPage = pages.find((page) => page.classList.contains("is-active"));
   const nextPage = pages.find((page) => page.dataset.page === nextRoute);
-  const mastheadHeight = document.querySelector(".masthead").offsetHeight;
+  const showExit = scrollY <= 4 && !flowMotionPreference.matches;
   activeRoute = nextRoute;
   clearTimeout(routeTransitionTimer);
   pages.forEach((page) => page.classList.remove("is-leaving"));
   if (previousPage && previousPage !== nextPage) {
     previousPage.classList.remove("is-active");
-    previousPage.classList.add("is-leaving");
+    if (showExit) previousPage.classList.add("is-leaving");
     previousPage.setAttribute("inert", "");
-    routeTransitionTimer = setTimeout(() => previousPage.classList.remove("is-leaving"), 240);
+    if (showExit) routeTransitionTimer = setTimeout(() => previousPage.classList.remove("is-leaving"), 140);
   }
   pages.forEach((page) => {
     const active = page === nextPage;

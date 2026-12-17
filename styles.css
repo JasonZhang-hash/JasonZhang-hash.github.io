@@ -24,7 +24,6 @@ body[data-route="atlas"] { height:100dvh; overflow:hidden; }
 body[data-route="knowledge"] .masthead { display:none; }
 body[data-route="knowledge"] .page-shell,
 body[data-route="knowledge"] .page { min-height:calc(100dvh - var(--nav-height)); }
-body.is-route-lifting .site-nav { box-shadow:0 -12px 34px rgba(5,12,18,.38); }
 body.cursor-enabled, body.cursor-enabled a, body.cursor-enabled button, body.cursor-enabled canvas,
 body.cursor-enabled input, body.cursor-enabled label { cursor: none !important; }
 a { color: inherit; text-decoration: none; }
@@ -110,7 +109,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
   pointer-events:none; opacity:.42; background-image:linear-gradient(rgba(143,163,180,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(143,163,180,.05) 1px,transparent 1px);
   background-size:44px 44px; mask-image:linear-gradient(to bottom,black,transparent 96%);
 }
-.hero-wordmark { position:absolute; z-index:24; top:47%; left:clamp(28px,6vw,96px); width:min(570px,46vw); opacity:calc(1 - var(--hero-exit,0) * .66); filter:blur(calc(var(--hero-exit,0) * 2px)); transform:translateY(-50%); }
+.hero-wordmark { position:absolute; z-index:24; top:47%; left:clamp(28px,6vw,96px); width:min(570px,46vw); opacity:calc(1 - var(--hero-exit,0) * .66); transform:translateY(-50%); }
 .hero-wordmark__eyebrow { margin:0 0 14px; color:var(--copper); font:600 8px/1 "Cascadia Code",monospace; letter-spacing:.18em; }
 .hero-wordmark h1 { display:flex; align-items:baseline; margin:0; white-space:nowrap; font:700 clamp(60px,6.5vw,96px)/.78 "Bahnschrift","Arial Narrow",sans-serif; letter-spacing:-.085em; }
 .hero-wordmark h1 span:last-child { color:transparent; -webkit-text-stroke:1px rgba(120,190,208,.9); }
@@ -157,13 +156,13 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 }
 .page {
   display:none; position:relative; width:min(1320px,calc(100% - 40px)); min-height:calc(100dvh - var(--hero-height) - var(--nav-height)); margin:0 auto; padding:16px 0 18px;
-  opacity:0; pointer-events:none; transform:translateY(10px) scale(.994); filter:blur(8px);
+  opacity:0; pointer-events:none;
 }
-.page.is-active { display:block; z-index:2; opacity:1; pointer-events:auto; transform:none; filter:none; animation:page-in 600ms cubic-bezier(.22,1,.36,1) backwards; }
-.page.is-leaving { display:block; position:absolute; inset:0; z-index:1; animation:page-out 220ms ease forwards; }
+.page.is-active { display:block; z-index:2; opacity:1; pointer-events:auto; animation:page-in 300ms cubic-bezier(.22,1,.36,1) backwards; }
+.page.is-leaving { display:block; position:absolute; inset:0; z-index:1; overflow:hidden; animation:page-out 120ms ease-out forwards; }
 .page--atlas { height:calc(100dvh - var(--hero-height) - var(--nav-height)); overflow:hidden; }
-@keyframes page-in { from { opacity:0; transform:translateY(18px) scale(.992); filter:blur(10px) } to { opacity:1; transform:none; filter:none } }
-@keyframes page-out { from { opacity:1; transform:none; filter:none } to { opacity:0; transform:translateY(-7px) scale(.997); filter:blur(5px) } }
+@keyframes page-in { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:none } }
+@keyframes page-out { from { opacity:1 } to { opacity:0 } }
 
 .primary-stage { min-height:calc(100dvh - var(--hero-height) - var(--nav-height) - 34px); }
 .section-ruler { display:flex; align-items:center; gap:14px; padding:7px 2px 18px; color:var(--copper); font:600 8px/1 "Cascadia Code",monospace; letter-spacing:.15em; }
@@ -410,6 +409,6 @@ footer { display:none; }
 
 @media (pointer:coarse) { .cursor { display:none; } }
 @media (prefers-reduced-motion:reduce) {
-  *,*::before,*::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+  *,*::before,*::after { animation-delay:0s !important; transition-delay:0s !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
   .cursor { display:none; }
 }

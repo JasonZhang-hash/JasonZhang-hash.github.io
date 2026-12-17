@@ -1,8 +1,4 @@
 /* Overview */
-body[data-route="overview"] .masthead { display:none; }
-body[data-route="overview"] .page-shell,
-.page--overview { min-height:calc(100dvh - var(--nav-height)); }
-.page--overview.is-leaving { top:var(--nav-height); }
 body[data-route="overview"] #flowCanvas { opacity:.38; }
 
 .page--overview {
@@ -17,7 +13,7 @@ body[data-route="overview"] #flowCanvas { opacity:.38; }
   align-items:center;
   gap:clamp(36px,7vw,94px);
   min-height:0;
-  padding:clamp(60px,11vh,116px) 0 clamp(52px,9vh,92px);
+  padding:clamp(42px,7vh,80px) 0 clamp(42px,7vh,76px);
 }
 .page--overview .overview-first-screen:not(:has(.overview-explorer:not([hidden]))) {
   grid-template-columns:minmax(0,1fr);

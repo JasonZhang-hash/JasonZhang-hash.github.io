@@ -52,6 +52,7 @@ function fallbackArtwork(event) {
 }
 
 export function createSteamLibrary(escapeText) {
+  const highlights = document.querySelector("#steamHighlights");
   const recent = document.querySelector("#steamRecent");
   const recentList = recent.querySelector("ul");
   const recentTime = recent.querySelector("#steamRecentTime");
@@ -82,6 +83,17 @@ export function createSteamLibrary(escapeText) {
     const focusedCard = target.contains(document.activeElement) ? document.activeElement.dataset.appId : "";
     target.innerHTML = markup;
     if (focusedCard) target.querySelector(`[data-app-id="${focusedCard}"]`)?.focus({ preventScroll: true });
+  }
+
+  function renderHighlights() {
+    const games = (library || []).filter(game => game.playtimeMinutes > 0)
+      .sort((first, second) => second.playtimeMinutes - first.playtimeMinutes).slice(0, 3);
+    highlights.parentElement.hidden = !games.length;
+    replaceCards(highlights, games.map(game => `
+      <button type="button" data-app-id="${game.appId}" aria-haspopup="dialog">
+        ${gameArtwork(game, "wide", escapeText)}
+        <span><strong>${escapeText(game.name)}</strong><small>${timePlayed(game)}</small></span>
+      </button>`).join(""));
   }
 
   function renderRecent(data) {
@@ -199,9 +211,10 @@ export function createSteamLibrary(escapeText) {
   }
   search.addEventListener("input", renderShelf);
   sort.addEventListener("change", renderShelf);
+  highlights.addEventListener("click", openGame);
   recentList.addEventListener("click", openGame);
   grid.addEventListener("click", openGame);
-  for (const target of [recent, shelf, dialog]) target.addEventListener("error", fallbackArtwork, true);
+  for (const target of [highlights, recent, shelf, dialog]) target.addEventListener("error", fallbackArtwork, true);
   dialog.querySelector("button").addEventListener("click", () => dialog.close());
   dialog.addEventListener("close", () => { if (!dialog.open) detailRequest?.abort(); });
   dialog.addEventListener("pointerdown", (event) => {
@@ -218,6 +231,7 @@ export function createSteamLibrary(escapeText) {
       library = Array.isArray(data.library) ? data.library : null;
       opener.hidden = false;
       librarySize.textContent = library ? library.length.toLocaleString() : "";
+      renderHighlights();
       renderRecent(data);
       if (!shelf.hidden) renderShelf();
     },

@@ -3,24 +3,21 @@ import { createReadingMotion, createReadingNavigator } from "./reading-motion.js
 import { knowledgeArticleMarkup } from "./knowledge-reader.js";
 import { observeProjectCaseCopy, projectCaseStudyMarkup, projectFeatureVideos } from "./project-case-study.js";
 import { renderOverviewHome } from "./overview-home.js";
-import { createReadingDetails, readingIdentityMarkup } from "./reading-details.js";
+import { createReadingDetails, readingIdentityMarkup } from "./reading-details.js?v=signal-1";
 import { createBookCoverPreview } from "./reading-preview.js";
-import { createSteamLibrary } from "./steam-library.js?v=surface-cards";
+import { createSteamLibrary } from "./steam-library.js?v=signal-1";
 import { AI_COURSE_ID, createAiCourseView } from "./ai-course.js?v=public-knowledge";
 import { createStudyProgress, formatStudyTime, knowledgeTitle, renderStudyIndex } from "./knowledge-study.js";
 
 const reduceMotionPreference = matchMedia("(prefers-reduced-motion: reduce)");
 const readingMotion = createReadingMotion({ preference: reduceMotionPreference });
 const readingNavigator = createReadingNavigator({ motion: readingMotion, preference: reduceMotionPreference });
-const parseIntro = document.querySelector("#parseIntro");
-const routeCurtain = document.querySelector("#routeCurtain");
 const projectPreviewPortal = document.querySelector("#projectPreview");
 const projectPreviewScrim = document.querySelector("#projectPreviewScrim");
 const contentState = { payload: null, items: [], bySlug: new Map() };
 const knowledgeState = { payload: null, collections: [], activeCollection: null, sections: [], byId: new Map(), observer: null };
 const readingLifeState = { timer: 0, request: null, bookBank: null, finishedSignature: "", finishedDisplayCount: 0 };
 const steamLifeState = { timer: 0, request: null };
-let duolingoRefreshTimer = 0;
 const publicMode = publicAbout;
 const snapshotMode = publicMode || document.querySelector('meta[name="jasonce-data-mode"]')?.content === "snapshot";
 
@@ -77,205 +74,6 @@ function relationMarkup(slugs = [], emptyText = "暂无公开关联") {
   return items.map((item) => `<a href="${itemHref(item)}">${escapeText(item.title)} →</a>`).join("");
 }
 
-const parsingField = parseIntro?.querySelector(".parse-intro__field");
-const parsingSegments = parsingField ? [...parsingField.children] : [];
-const heroWordmark = document.querySelector(".hero-wordmark");
-const heroWordmarkLabel = heroWordmark?.querySelector("h1");
-const replayParsingControl = document.querySelector("#replayParsing");
-const parsingState = { run: 0, running: false, animations: new Set() };
-const parsingTiming = {
-  compose: 900,
-  separate: 400,
-  settle: 650,
-  returnToCenter: 680,
-  dock: 820,
-  handoff: 180,
-};
-const parsingPose = {
-  initial: ["translateX(-.86em)", "translateY(.32em) scale(.68)", "translateX(.86em)"],
-  replay: ["translateX(-.72em)", "translateY(-.2em) scale(.82)", "translateX(.72em)"],
-  initialOpacity: .12,
-};
-const parsingEase = "cubic-bezier(.22,1,.36,1)";
-
-function trackParsingAnimation(element, keyframes, options) {
-  const animation = element.animate(keyframes, { fill: "forwards", ...options });
-  parsingState.animations.add(animation);
-  animation.finished.finally(() => parsingState.animations.delete(animation)).catch(() => {});
-  return animation.finished.catch(() => {});
-}
-
-function cancelParsingAnimations() {
-  parsingState.animations.forEach((animation) => animation.cancel());
-  parsingState.animations.clear();
-}
-
-function clearParsingStyles() {
-  [parseIntro, parsingField, heroWordmark, ...parsingSegments].forEach((element) => {
-    if (!element) return;
-    element.getAnimations().forEach((animation) => animation.cancel());
-    element.removeAttribute("style");
-  });
-}
-
-function parsingDockTransform() {
-  const target = heroWordmarkLabel?.getBoundingClientRect();
-  const source = parsingField?.getBoundingClientRect();
-  if (!target || !source || !source.width) return { transform: "none", scale: 1 };
-  const scale = target.width / source.width;
-  const dx = target.left + target.width / 2 - (source.left + source.width / 2);
-  const dy = target.top + target.height / 2 - (source.top + source.height / 2);
-  return { transform: `translate3d(${dx}px,${dy}px,0) scale(${scale})`, scale };
-}
-
-function showParsingLayer(background = "rgba(7,16,25,.94)", assembled = true) {
-  parseIntro.classList.remove("is-done");
-  parseIntro.style.transition = "none";
-  parseIntro.style.opacity = "1";
-  parseIntro.style.visibility = "visible";
-  parseIntro.style.backgroundColor = background;
-  parsingField.style.opacity = "1";
-  parsingField.style.transform = "none";
-  parsingSegments.forEach((segment) => {
-    segment.style.opacity = assembled ? "1" : ".16";
-    segment.style.transform = "none";
-  });
-}
-
-function finishParsing(remember = true) {
-  parsingState.run += 1;
-  parsingState.running = false;
-  cancelParsingAnimations();
-  document.documentElement.classList.remove("is-parsing");
-  parseIntro.dataset.phase = "idle";
-  parseIntro.classList.add("is-done");
-  parseIntro.style.opacity = "0";
-  parseIntro.style.visibility = "hidden";
-  heroWordmark?.removeAttribute("aria-disabled");
-  clearParsingStyles();
-  if (remember) sessionStorage.setItem("jasonce-parsed", "1");
-}
-
-async function composeParsingWord(run, replay = false) {
-  if (replay) {
-    parseIntro.dataset.phase = "separating";
-    await Promise.all([
-      trackParsingAnimation(parsingSegments[0], [{ transform: "translateX(0)" }, { transform: parsingPose.replay[0] }], { duration: parsingTiming.separate, easing: "ease-out" }),
-      trackParsingAnimation(parsingSegments[1], [{ transform: "translateY(0) scale(1)" }, { transform: parsingPose.replay[1] }], { duration: parsingTiming.separate, easing: "ease-out" }),
-      trackParsingAnimation(parsingSegments[2], [{ transform: "translateX(0)" }, { transform: parsingPose.replay[2] }], { duration: parsingTiming.separate, easing: "ease-out" }),
-    ]);
-  } else {
-    parsingSegments.forEach((segment, index) => {
-      segment.style.transform = parsingPose.initial[index];
-      segment.style.opacity = `${parsingPose.initialOpacity}`;
-    });
-  }
-  if (run !== parsingState.run) return;
-  parseIntro.dataset.phase = "composing";
-  const starts = replay ? parsingPose.replay : parsingPose.initial;
-  await Promise.all([
-    trackParsingAnimation(parsingSegments[0], [{ opacity: replay ? 1 : parsingPose.initialOpacity, transform: starts[0] }, { opacity: 1, transform: "translateX(0)" }], { duration: parsingTiming.compose, easing: parsingEase }),
-    trackParsingAnimation(parsingSegments[1], [{ opacity: replay ? 1 : parsingPose.initialOpacity, transform: starts[1] }, { opacity: 1, transform: "translateY(0) scale(1)" }], { duration: parsingTiming.compose, easing: parsingEase }),
-    trackParsingAnimation(parsingSegments[2], [{ opacity: replay ? 1 : parsingPose.initialOpacity, transform: starts[2] }, { opacity: 1, transform: "translateX(0)" }], { duration: parsingTiming.compose, easing: parsingEase }),
-  ]);
-}
-
-async function playParsing(replay = false) {
-  if (!parseIntro || !parsingField || !heroWordmark || parsingState.running) return;
-  if (!replay && (sessionStorage.getItem("jasonce-parsed") || reduceMotionPreference.matches)) {
-    finishParsing();
-    return;
-  }
-  if (replay && reduceMotionPreference.matches) return;
-
-  cancelParsingAnimations();
-  parsingState.running = true;
-  const run = ++parsingState.run;
-  heroWordmark.setAttribute("aria-disabled", "true");
-  document.documentElement.classList.add("is-parsing");
-  await document.fonts?.ready?.catch?.(() => {});
-  if (run !== parsingState.run) return;
-
-  showParsingLayer(replay ? "rgba(7,16,25,0)" : "rgba(7,16,25,.94)", replay);
-  const dock = parsingDockTransform();
-
-  if (replay) {
-    parseIntro.dataset.phase = "returning";
-    parsingField.style.transform = dock.transform;
-    heroWordmark.style.visibility = "hidden";
-    await Promise.all([
-      trackParsingAnimation(parsingField, [{ transform: dock.transform }, { transform: "translate3d(0,0,0) scale(1)" }], { duration: parsingTiming.returnToCenter, easing: parsingEase }),
-      trackParsingAnimation(parseIntro, [{ backgroundColor: "rgba(7,16,25,0)", backdropFilter: "blur(0px)" }, { backgroundColor: "rgba(7,16,25,.94)", backdropFilter: "blur(3px)" }], { duration: parsingTiming.returnToCenter, easing: parsingEase }),
-    ]);
-    if (run !== parsingState.run) return;
-    parsingField.style.transform = "none";
-  } else {
-    heroWordmark.style.visibility = "hidden";
-  }
-
-  await composeParsingWord(run, replay);
-  if (run !== parsingState.run) return;
-  parseIntro.dataset.phase = "settled";
-  await new Promise((resolve) => setTimeout(resolve, parsingTiming.settle));
-  if (run !== parsingState.run) return;
-
-  parseIntro.dataset.phase = "docking";
-  await Promise.all([
-    trackParsingAnimation(parsingField, [{ transform: "translate3d(0,0,0) scale(1)" }, { transform: dock.transform }], { duration: parsingTiming.dock, easing: parsingEase }),
-    trackParsingAnimation(parseIntro, [{ backgroundColor: "rgba(7,16,25,.94)", backdropFilter: "blur(3px)" }, { backgroundColor: "rgba(7,16,25,0)", backdropFilter: "blur(0px)" }], { duration: parsingTiming.dock, easing: parsingEase }),
-  ]);
-  if (run !== parsingState.run) return;
-
-  parseIntro.dataset.phase = "handoff";
-  heroWordmark.style.visibility = "visible";
-  heroWordmark.style.opacity = "0";
-  await Promise.all([
-    trackParsingAnimation(parsingField, [{ opacity: 1 }, { opacity: 0 }], { duration: parsingTiming.handoff, easing: "ease-out" }),
-    trackParsingAnimation(heroWordmark, [{ opacity: 0 }, { opacity: 1 }], { duration: parsingTiming.handoff, easing: "ease-out" }),
-  ]);
-  if (run === parsingState.run) finishParsing();
-}
-
-document.querySelector("#skipParsing")?.addEventListener("click", () => finishParsing());
-if (replayParsingControl) {
-  replayParsingControl.dataset.replayBound = "true";
-  replayParsingControl.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    playParsing(true);
-  });
-  replayParsingControl.addEventListener("click", (event) => {
-    if (event.detail !== 0) return;
-    event.preventDefault();
-    playParsing(true);
-  });
-}
-playParsing(false);
-
-document.addEventListener("click", (event) => {
-  const link = event.target.closest("a[href^='#/']");
-  if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || reduceMotionPreference.matches) return;
-  if (link.hash === location.hash) return;
-  // Let the gallery handle a touch preview before the route curtain takes the link.
-  if (link.matches("[data-project-slug]") && event.detail && (touchProjectPreviewMedia.matches || ["touch", "pen"].includes(projectPointerType))) return;
-  // Reader navigation owns its local entrance, without a second page curtain.
-  const destination = link.hash.replace(/^#\/?/, "").split("#")[0].split("/");
-  if (["notes", "knowledge"].includes(destination[0]) && destination[1]) return;
-  // When the hero is partially collapsed, app.js first lifts the shared
-  // masthead back into view; the content-only curtain is reserved for the
-  // already-at-top state so it cannot interrupt that motion.
-  if (scrollY > 4) return;
-  event.preventDefault();
-  event.stopImmediatePropagation();
-  routeCurtain.classList.remove("is-active", "is-leaving");
-  void routeCurtain.offsetWidth;
-  routeCurtain.classList.add("is-active");
-  setTimeout(() => {
-    location.hash = link.hash;
-    routeCurtain.classList.add("is-leaving");
-    setTimeout(() => routeCurtain.classList.remove("is-active", "is-leaving"), 430);
-  }, 260);
-}, true);
 
 function renderIdentity() {
   const profile = itemsOfType("about")[0];
@@ -350,11 +148,11 @@ function projectPreviewPageMarkup(item) {
 function showProjectPreview(item, event, anchor = event?.target?.closest?.("[data-project-slug]")) {
   const preview = document.querySelector("#projectPreview");
   if (!item) return;
-  previewMotion.active = true;
-  if (event?.clientX) setPreviewTarget(event.clientX, event.clientY, anchor);
+  if (event) setPreviewTarget(event.clientX, event.clientY, anchor);
   const previousSlug = preview.dataset.slug || "";
   if (previousSlug !== item.slug) {
-    const oldPage = [...preview.querySelectorAll(".project-preview__page")].at(-1);
+    preview.querySelectorAll(".project-preview__page.is-leaving").forEach(page => page.remove());
+    const oldPage = preview.querySelector(".project-preview__page");
     const holder = document.createElement("div");
     holder.innerHTML = projectPreviewPageMarkup(item);
     const newPage = holder.firstElementChild;
@@ -363,23 +161,27 @@ function showProjectPreview(item, event, anchor = event?.target?.closest?.("[dat
     const oldIndex = projects.findIndex((entry) => entry.slug === previousSlug);
     const newIndex = projects.findIndex((entry) => entry.slug === item.slug);
     const direction = oldIndex < 0 || newIndex >= oldIndex ? "next" : "previous";
-    newPage.classList.add("is-entering", `is-${direction}`);
     preview.appendChild(newPage);
-    requestAnimationFrame(() => requestAnimationFrame(() => newPage.classList.remove("is-entering")));
-    if (oldPage) {
+    if (oldPage && event && preview.classList.contains("is-active") && !reduceMotionPreference.matches) {
+      newPage.classList.add("is-entering", `is-${direction}`);
+      requestAnimationFrame(() => requestAnimationFrame(() => newPage.classList.remove("is-entering")));
+      oldPage.classList.remove("is-next", "is-previous", "is-entering");
       oldPage.classList.add("is-leaving", `is-${direction}`);
-      setTimeout(() => oldPage.remove(), 620);
-    }
+      setTimeout(() => oldPage.remove(), 230);
+    } else oldPage?.remove();
     preview.dataset.slug = item.slug;
   }
   preview.classList.add("is-active");
 }
 
 function hideProjectPreview() {
+  clearTimeout(previewDelay);
+  pendingCard = null;
   const preview = document.querySelector("#projectPreview");
   if (preview.classList.contains("is-touch-open")) return;
-  previewMotion.active = false;
+  previewMotion.anchor?.querySelector("video")?.pause();
   previewMotion.anchor = null;
+  previewMotion.lastTime = 0;
   preview.classList.remove("is-active");
 }
 
@@ -399,7 +201,6 @@ function closeTouchProjectPreview(restoreFocus = true) {
   preview.removeAttribute("aria-modal");
   projectPreviewScrim.hidden = true;
   document.documentElement.classList.remove("project-preview-open");
-  previewMotion.active = false;
   previewMotion.anchor = null;
   if (restoreFocus && touchPreviewTrigger?.isConnected) touchPreviewTrigger.focus({ preventScroll:true });
   touchPreviewTrigger = null;
@@ -410,7 +211,6 @@ function openTouchProjectPreview(item, trigger) {
   closeTouchProjectPreview(false);
   touchPreviewTrigger = trigger;
   showProjectPreview(item);
-  previewMotion.active = false;
   projectPreviewPortal.classList.add("is-touch-open");
   projectPreviewPortal.inert = false;
   projectPreviewPortal.setAttribute("aria-hidden", "false");
@@ -554,19 +354,39 @@ document.querySelector("#projectIndex").addEventListener("load", (event) => {
   if (!image.matches(".project-art__image") || !image.naturalHeight) return;
   image.closest(".project-gallery-card__frame")?.classList.toggle("is-panoramic", image.naturalWidth / image.naturalHeight >= 2.5);
 }, true);
-document.querySelector("#projectIndex").addEventListener("pointerover", (event) => {
-  if (touchProjectPreviewMedia.matches || event.pointerType !== "mouse" || projectPreviewPortal.classList.contains("is-touch-open")) return;
-  const row = event.target.closest("[data-project-slug]");
-  if (row) showProjectPreview(linkedItem(row.dataset.projectSlug), event, row);
-});
-document.querySelector("#projectIndex").addEventListener("pointermove", (event) => {
+let previewDelay = 0;
+let pendingCard = null;
+const previewPoint = { clientX:0, clientY:0, scrollTop:0 };
+function trackProjectHover(event) {
   if (touchProjectPreviewMedia.matches || event.pointerType !== "mouse") return;
-  const row = event.target.closest("[data-project-slug]");
-  if (row) setPreviewTarget(event.clientX, event.clientY, row);
-});
-document.querySelector("#projectIndex").addEventListener("pointerout", (event) => {
-  if (!event.relatedTarget?.closest?.("[data-project-slug]")) hideProjectPreview();
-});
+  if (projectPreviewPortal.classList.contains("is-touch-open")) return;
+  const card = event.target.closest("[data-project-slug]");
+  if (!card) return hideProjectPreview();
+  previewPoint.clientX = event.clientX;
+  previewPoint.clientY = event.clientY;
+  previewPoint.scrollTop = scrollY;
+  if (pendingCard === card) return;
+  clearTimeout(previewDelay);
+  pendingCard = null;
+  if (previewMotion.anchor === card) return setPreviewTarget(event.clientX, event.clientY, card);
+  pendingCard = card;
+  previewDelay = setTimeout(() => {
+    pendingCard = null;
+    if (!card.matches(":hover") || document.hidden) return;
+    if (!reduceMotionPreference.matches) card.querySelector("video")?.play().catch(() => {});
+    showProjectPreview(linkedItem(card.dataset.projectSlug), previewPoint, card);
+  }, 100);
+}
+for (const region of document.querySelectorAll("#projectIndex, #projectFilmstrip")) {
+  region.addEventListener("pointermove", trackProjectHover);
+  region.addEventListener("pointerleave", hideProjectPreview);
+  region.addEventListener("scroll", hideProjectPreview, { passive:true });
+}
+addEventListener("scroll", () => {
+  if (pendingCard && previewPoint.scrollTop === scrollY) return;
+  if (pendingCard || (previewMotion.anchor && !previewMotion.anchor.matches(":focus-visible"))) hideProjectPreview();
+}, { passive:true });
+addEventListener("resize", hideProjectPreview);
 document.querySelector("#projectIndex").addEventListener("focusin", (event) => {
   if (touchProjectPreviewMedia.matches) return;
   const row = event.target.closest("[data-project-slug]");
@@ -584,33 +404,39 @@ const previewMotion = {
   y: innerHeight * .56,
   targetX: innerWidth * .742,
   targetY: innerHeight * .56,
-  active:false,
   anchor:null,
+  lastTime:0,
 };
 
 let previewFrame = 0;
-function setPreviewTarget(clientX, clientY, anchor = previewMotion.anchor) {
-  const preview = document.querySelector("#projectPreview");
-  if (anchor) previewMotion.anchor = anchor;
-  const horizontalIntent = Math.max(-1, Math.min(1, (clientX - innerWidth * .5) / (innerWidth * .5 || 1)));
-  previewMotion.targetX = innerWidth * .742 + horizontalIntent * 25;
+function setPreviewTarget(clientX, clientY, anchor) {
+  Object.assign(previewMotion, { clientX, clientY, anchor, dirty:true });
+  if (!previewFrame) previewFrame = requestAnimationFrame(animateProjectPreview);
+}
 
-  const rect = previewMotion.anchor?.getBoundingClientRect?.();
-  const anchorCenter = rect ? rect.top + rect.height * .5 : clientY;
+function measurePreviewTarget({clientX, clientY, anchor}) {
+  const preview = projectPreviewPortal;
+  const horizontalIntent = Math.max(-1, Math.min(1, (clientX - innerWidth * .5) / (innerWidth * .5 || 1)));
+  previewMotion.targetX = Math.min(innerWidth - preview.offsetWidth / 2 - 16, innerWidth * .742 + horizontalIntent * 18);
+
+  const rect = anchor.getBoundingClientRect();
+  const anchorCenter = rect.top + rect.height * .5;
   const verticalIntent = Math.max(-80, Math.min(80, (clientY - anchorCenter) * .55));
-  if (!previewFrame && previewMotion.active) previewFrame = requestAnimationFrame(animateProjectPreview);
+  previewMotion.dirty = false;
   const previewHalf = (preview.offsetHeight || Math.min(520, innerHeight * .5)) * .5;
   previewMotion.targetY = Math.max(previewHalf + 16, Math.min(innerHeight - previewHalf - 16, anchorCenter + verticalIntent));
 }
 
-function animateProjectPreview() {
+function animateProjectPreview(now) {
   previewFrame = 0;
-  if (!previewMotion.active || document.hidden || document.body.dataset.route !== "projects") return;
-  const preview = document.querySelector("#projectPreview");
-  const xEase = reduceMotionPreference.matches ? 1 : .08;
-  const yEase = reduceMotionPreference.matches ? 1 : .14;
-  previewMotion.x += (previewMotion.targetX - previewMotion.x) * xEase;
-  previewMotion.y += (previewMotion.targetY - previewMotion.y) * yEase;
+  if (!previewMotion.anchor || document.hidden || document.body.dataset.route !== "projects") return;
+  const preview = projectPreviewPortal;
+  if (previewMotion.dirty) measurePreviewTarget(previewMotion);
+  const elapsed = Math.min(64, now - previewMotion.lastTime);
+  const ease = !previewMotion.lastTime || reduceMotionPreference.matches ? 1 : 1 - Math.exp(-elapsed / 82);
+  previewMotion.lastTime = now;
+  previewMotion.x += (previewMotion.targetX - previewMotion.x) * ease;
+  previewMotion.y += (previewMotion.targetY - previewMotion.y) * ease;
   preview.style.setProperty("--preview-left", `${previewMotion.x}px`);
   preview.style.setProperty("--preview-top", `${previewMotion.y}px`);
   if (Math.abs(previewMotion.targetX - previewMotion.x) + Math.abs(previewMotion.targetY - previewMotion.y) > .1) {
@@ -629,11 +455,9 @@ function updateProjectParallax() {
     const rect = positions[index];
     const travel = Math.max(1, viewportHeight - visibleTop - rect.height);
     const positionInViewport = Math.max(0, Math.min(1, (rect.top - visibleTop) / travel));
-    const titlePosition = reduceMotionPreference.matches
-      ? rect.height * .5
-      : rect.height * (.375 + positionInViewport * .25);
-    const mediaShift = reduceMotionPreference.matches ? 0 : (positionInViewport - .5) * 36;
-    card.style.setProperty("--project-title-y", `${titlePosition}px`);
+    const progress = reduceMotionPreference.matches ? 0 : positionInViewport - .5;
+    const mediaShift = progress * 36;
+    card.style.setProperty("--project-title-offset", `${rect.height * progress * .25}px`);
     card.style.setProperty("--project-media-y", `${mediaShift}px`);
   });
 }
@@ -651,14 +475,6 @@ addEventListener("hashchange", () => {
 document.fonts?.ready.then(() => {
   requestAnimationFrame(() => requestAnimationFrame(queueProjectParallax));
 });
-document.querySelector("#projectFilmstrip").addEventListener("pointerover", (event) => {
-  if (touchProjectPreviewMedia.matches || event.pointerType !== "mouse" || projectPreviewPortal.classList.contains("is-touch-open")) return;
-  const card = event.target.closest("[data-project-slug]");
-  if (!card || card.contains(event.relatedTarget)) return;
-  const clip = card.querySelector("video");
-  if (clip && !reduceMotionPreference.matches) clip.play().catch(() => {});
-  showProjectPreview(linkedItem(card.dataset.projectSlug), event);
-});
 document.querySelector("#projectFilmstrip").addEventListener("pointerout", (event) => {
   const card = event.target.closest("[data-project-slug]");
   if (card && !card.contains(event.relatedTarget)) card.querySelector("video")?.pause();
@@ -672,11 +488,10 @@ document.addEventListener("visibilitychange", () => {
 reduceMotionPreference.addEventListener("change", (event) => {
   if (event.matches) document.querySelectorAll("#projectFilmstrip video").forEach(clip => clip.pause());
 });
-document.querySelector("#projectFilmstrip").addEventListener("pointerleave", hideProjectPreview);
 document.querySelector("#projectFilmstrip").addEventListener("pointerdown", rememberProjectPointer);
 document.querySelector("#projectFilmstrip").addEventListener("click", handleProjectTouchPreview);
 
-const projectStripMotion = { target:scrollY * .72, position:scrollY * .72 };
+const projectStripMotion = { target:scrollY * .72, position:scrollY * .72, lastTime:0 };
 const stripA = document.querySelector("#projectStripA");
 const stripB = document.querySelector("#projectStripB");
 let stripWidthA = 0;
@@ -698,12 +513,14 @@ addEventListener("scroll", queueProjectStrips, { passive:true });
 addEventListener("resize", queueProjectStrips);
 addEventListener("hashchange", queueProjectStrips);
 document.addEventListener("visibilitychange", queueProjectStrips);
-function animateProjectStrips() {
+function animateProjectStrips(now) {
   stripFrame = 0;
   if (document.hidden || routeParts()[0] !== "projects" || routeParts()[1]) return;
   const remaining = projectStripMotion.target - projectStripMotion.position;
   const settled = Math.abs(remaining) < .1 || reduceMotionPreference.matches;
-  projectStripMotion.position = settled ? projectStripMotion.target : projectStripMotion.position + remaining * .075;
+  const elapsed = projectStripMotion.lastTime ? Math.min(64, now - projectStripMotion.lastTime) : 1000 / 60;
+  projectStripMotion.lastTime = settled ? 0 : now;
+  projectStripMotion.position = settled ? projectStripMotion.target : projectStripMotion.position + remaining * (1 - Math.exp(-elapsed / 120));
   if (stripWidthA && stripWidthB) {
     const a = ((projectStripMotion.position % stripWidthA) + stripWidthA) % stripWidthA;
     const b = ((projectStripMotion.position * .82 % stripWidthB) + stripWidthB) % stripWidthB;
@@ -808,43 +625,36 @@ function setupNotesRail(rail) {
 
 let aboutReady = false;
 function renderAbout() {
-  const profile = itemsOfType("about")[0];
-  if (!profile || aboutReady) return;
+  if (aboutReady) return;
   aboutReady = true;
-  document.querySelector("#aboutThesis").innerHTML = `<span>DIRECTION / JASON ZHANG</span><h1>${escapeText(profile.thesis || profile.summary)}</h1>`;
-  const path = Array.isArray(profile.path) ? profile.path : [];
-  document.querySelector("#aboutTrajectory").innerHTML = path.map((record) => {
-    const [time, title, note] = splitRecord(record);
-    return `<div><time>${escapeText(time)}</time><strong>${escapeText(title)}</strong><span>${escapeText(note)}</span></div>`;
-  }).join("");
-  const modes = Array.isArray(profile.workingMode) ? profile.workingMode : [];
-  document.querySelector("#workingMode").innerHTML = modes.map((record, index) => {
-    const [title, note] = splitRecord(record);
-    return `<article><span>${String.fromCharCode(65 + index)}</span><h2>${escapeText(title)}</h2><p>${escapeText(note)}</p></article>`;
-  }).join("");
   renderReadingField();
   renderSteamField();
   if (!snapshotMode || publicMode) {
-    void import("./codex-activity.js").then(({ renderCodexActivity }) => renderCodexActivity());
+    void import("./codex-activity.js?v=signal-1").then(({ renderCodexActivity }) => renderCodexActivity());
   }
-  if (!publicMode && !duolingoRefreshTimer) {
-    void refreshDuolingo();
-    duolingoRefreshTimer = scheduleAboutRefresh(refreshDuolingo);
-  }
+  void refreshDuolingo();
+  if (!publicMode) scheduleAboutRefresh(refreshDuolingo);
 }
 
 async function refreshDuolingo() {
   const streak = document.querySelector("#duolingoStreak");
   if (!streak) return;
   try {
-    const response = await fetch("/api/duolingo", { cache: "no-store" });
+    const response = await fetchAbout("/api/duolingo", { cache: "no-store" });
     if (!response.ok) return;
     const data = await response.json();
     if (!data.available || !Number.isSafeInteger(data.streak) || data.streak < 0) return;
     streak.querySelector("strong").textContent = data.streak;
+    const date = streak.querySelector("time");
+    if (data.generatedAt) {
+      date.dateTime = data.generatedAt;
+      date.textContent = "As of " + new Date(data.generatedAt).toLocaleDateString("en-GB", { day:"numeric", month:"short", year:"numeric" });
+    }
     streak.hidden = false;
-    if (Array.isArray(data.languages) && data.languages.length) {
-      document.querySelector("#duolingoLanguages").textContent = data.languages.join(" & ");
+    if (data.languages?.length) {
+      const glyphs = { Japanese:"あ", Cantonese:"粵" };
+      document.querySelector("#duolingoLanguages").innerHTML = data.languages.map(language =>
+        `<span><b>${escapeText(glyphs[language] || language[0])}</b>${escapeText(language)}</span>`).join("");
     }
   } catch {
     // Leave the last rendered snapshot visible on a transient connection failure.
@@ -876,7 +686,7 @@ function renderSteamProfile(data) {
     portrait.innerHTML = avatar ? `<img src="${escapeText(avatar)}" alt="" referrerpolicy="no-referrer" />` : "◉";
   }
   document.querySelector("#steamProfileName").textContent = data.name || "Steam player";
-  document.querySelector("#steamProfileStatus").textContent = data.snapshot ? "Profile snapshot" : data.status || "Offline";
+  document.querySelector("#steamProfileStatus").textContent = data.snapshot ? `${data.gamesOwned} games · ${steamHours(data.totalMinutes)} hrs played` : data.status || "Offline";
   source.hidden = !profileUrl;
   if (profileUrl) source.href = profileUrl;
   else source.removeAttribute("href");
@@ -907,7 +717,7 @@ async function refreshSteamLife() {
       }
       if (status) {
         const syncedAt = aboutSyncTime.format(new Date(data.generatedAt));
-        status.textContent = data.snapshot ? `Snapshot · ${syncedAt}` : `Synced ${syncedAt}`;
+        status.textContent = data.snapshot ? `Updated ${syncedAt}` : `Synced ${syncedAt}`;
       }
       return data;
     })
@@ -1054,22 +864,21 @@ function renderCurrentReading(data) {
     </div>`;
 }
 
+document.addEventListener("load", (event) => {
+  const image = event.target;
+  if (image.matches?.(".book-object__face > img") && image.naturalWidth) image.classList.add("is-loaded");
+}, true);
+
 function bookCoverMarkup(book, lazy = false) {
   const cover = readingImage(book.cover);
-  const face = cover
+  const image = cover
     ? `<img src="${escapeText(cover)}" alt=""${lazy ? ' loading="lazy"' : ""} draggable="false" decoding="async" referrerpolicy="no-referrer" />`
-    : `<span class="book-object__fallback">${escapeText(book.title.slice(0, 1))}</span>`;
+    : "";
+  const face = `<span class="book-object__fallback">${escapeText(book.title)}</span>${image}`;
   return `<span class="book-object" aria-hidden="true"><span class="book-object__pages"></span><span class="book-object__face">${face}</span></span>`;
 }
 
-function initBookBank(target, totalCount, profile) {
-  const books = Array.from(target.querySelectorAll(".book-bank__entry-book")).map((node) => ({
-    id: node.dataset.id || "",
-    title: node.dataset.title || "",
-    author: node.dataset.author || "",
-    cover: node.dataset.cover || "",
-    href: node.dataset.href || "",
-  }));
+function initBookBank(target, totalCount, books) {
   if (!books.length) return null;
 
   const CONFIG = Object.freeze({
@@ -1119,7 +928,7 @@ function initBookBank(target, totalCount, profile) {
     viewWidth: 0, viewHeight: 0, coverWidth: 0, coverHeight: 0,
   };
   const coverPreview = createBookCoverPreview(viewport, books, reduceMotionPreference);
-  const details = createReadingDetails({ parent: overlay, profile,
+  const details = createReadingDetails({ parent: overlay,
     onOpen() {
       cancelAnimationFrame(state.frame); state.frame = 0;
       overlay.classList.add('has-reading-detail');
@@ -1162,6 +971,7 @@ function initBookBank(target, totalCount, profile) {
 
   function buildGrid() {
     coverPreview.reset();
+    state.drawnX = state.drawnY = null;
     const width = viewport.clientWidth || innerWidth;
     const height = viewport.clientHeight || innerHeight;
     const coverWidth = Math.min(CONFIG.coverWidth, Math.max(108, width * .14));
@@ -1180,7 +990,7 @@ function initBookBank(target, totalCount, profile) {
         node.type = 'button';
         node.className = "book-bank-tile";
         node.style.setProperty("--tile-width", `${coverWidth}px`);
-        node.style.setProperty("--tile-delay", `${Math.min(360, (Math.abs(row - state.rows / 2) + Math.abs(col - state.cols / 2)) * 24)}ms`);
+        node.style.setProperty("--tile-delay", `${Math.min(120, (Math.abs(row - state.rows / 2) + Math.abs(col - state.cols / 2)) * 16)}ms`);
         node.draggable = false;
         grid.append(node);
         state.tiles.push({ node, row, col, bookIndex: -1 });
@@ -1203,6 +1013,12 @@ function initBookBank(target, totalCount, profile) {
   }
 
   function draw() {
+    if (state.drawnX === state.x && state.drawnY === state.y) {
+      coverPreview.update(state.tiles, state);
+      return;
+    }
+    state.drawnX = state.x;
+    state.drawnY = state.y;
     const spanX = state.cols * state.stepX;
     const spanY = state.rows * state.stepY;
     const originX = -state.stepX * 1.5;
@@ -1221,7 +1037,11 @@ function initBookBank(target, totalCount, profile) {
       tile.x = x; tile.y = y;
       tile.previewKey = `${tile.row}:${tile.col}:${bookIndex}`;
       tile.node.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0)`;
-      tile.node.tabIndex = x >= 0 && y >= 0 && x + state.coverWidth <= state.viewWidth && y + state.coverHeight <= state.viewHeight ? 0 : -1;
+      const tabIndex = x >= 0 && y >= 0 && x + state.coverWidth <= state.viewWidth && y + state.coverHeight <= state.viewHeight ? 0 : -1;
+      if (tile.tabIndex !== tabIndex) {
+        tile.tabIndex = tabIndex;
+        tile.node.tabIndex = tabIndex;
+      }
     });
     coverPreview.update(state.tiles, state);
   }
@@ -1325,6 +1145,7 @@ function initBookBank(target, totalCount, profile) {
     target.setAttribute("aria-expanded", "false");
     document.documentElement.classList.remove("book-bank-active");
     document.body.classList.remove("book-bank-active");
+    document.dispatchEvent(new Event("bookbankchange"));
     document.body.style.top = "";
     state.inertSiblings.forEach(([node, wasInert]) => { if (!wasInert) node.removeAttribute("inert"); });
     state.inertSiblings = [];
@@ -1388,7 +1209,6 @@ function initBookBank(target, totalCount, profile) {
     state.y += dy;
     state.targetX = state.x;
     state.targetY = state.y;
-    draw();
   };
   const onPointerUp = (event) => {
     if (!state.pressed || event.pointerId !== state.pointerId) return;
@@ -1527,7 +1347,7 @@ function initBookBank(target, totalCount, profile) {
   } };
 }
 
-function renderFinishedLibrary(books = [], totalCount = books.length, profile = null) {
+function renderFinishedLibrary(books = [], totalCount = books.length) {
   const target = document.querySelector("#finishedLibrary");
   const count = document.querySelector("#finishedBookCount");
   if (!target || !count) return;
@@ -1546,9 +1366,10 @@ function renderFinishedLibrary(books = [], totalCount = books.length, profile = 
   }).join("");
   target.innerHTML = `<div class="book-bank__stack" aria-hidden="true">${stackMarkup}</div>
     <div class="book-bank__entry-books" aria-hidden="true">${books.slice(0, 11).map((book, index) => `<span class="book-bank__sample" style="--entry-index:${index}">${bookCoverMarkup(book, true)}</span>`).join("")}</div>
-    <div class="book-bank__prompt"><span>BOOK BANK</span><b>Enter the shelf</b><small>Open the full shelf</small></div>
-    <div class="book-bank__data" hidden>${books.map((book) => `<i class="book-bank__entry-book" data-id="${escapeText(book.id)}" data-title="${escapeText(book.title)}" data-author="${escapeText(book.author)}" data-cover="${escapeText(readingImage(book.cover))}" data-href="${escapeText(readingLink(book.readerLink || book.deepLink))}"></i>`).join("")}</div>`;
-  readingLifeState.bookBank = initBookBank(target, totalCount, profile);
+    <div class="book-bank__prompt"><span>BOOK BANK</span><b>Enter the shelf</b><small>Open the full shelf</small></div>`;
+  readingLifeState.bookBank = initBookBank(target, totalCount, books.map(book => ({
+    ...book, href:readingLink(book.readerLink || book.deepLink),
+  })));
 }
 
 async function refreshReadingLife() {
@@ -1562,9 +1383,9 @@ async function refreshReadingLife() {
       renderCurrentReading(data);
       renderReadingTagCloud(data.tags);
       const displayFinishedCount = Math.max((data.finished || []).length, Number(data.reportedFinishedCount) || 0);
-      const finishedSignature = JSON.stringify([data.profile, (data.finished || []).map((book) => [book.id, book.title, book.cover, book.readerLink, book.deepLink])]);
+      const finishedSignature = JSON.stringify([data.profile, (data.finished || []).map((book) => [book.id, book.title, book.cover, book.readerLink, book.deepLink, book.reading, book.lastRead])]);
       if (finishedSignature !== readingLifeState.finishedSignature) {
-        renderFinishedLibrary(data.finished, displayFinishedCount, data.profile);
+        renderFinishedLibrary(data.finished, displayFinishedCount);
         readingLifeState.finishedSignature = finishedSignature;
       } else if (displayFinishedCount !== readingLifeState.finishedDisplayCount) {
         document.querySelector("#finishedBookCount").textContent = String(displayFinishedCount).padStart(2, "0");
@@ -1576,7 +1397,7 @@ async function refreshReadingLife() {
         const syncedAt = aboutSyncTime.format(new Date(data.generatedAt));
         const available = Number(data.finishedCount) || 0;
         const reported = Number(data.reportedFinishedCount) || 0;
-        status.textContent = data.snapshot ? `Snapshot · ${syncedAt}` : reported > available
+        status.textContent = data.snapshot ? `Updated ${syncedAt}` : reported > available
           ? `Synced ${syncedAt} · ${available}/${reported} finished covers available`
           : `Synced ${syncedAt}`;
       }

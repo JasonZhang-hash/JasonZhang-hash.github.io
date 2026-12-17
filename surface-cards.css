@@ -60,6 +60,11 @@
   outline-offset: -3px;
 }
 
+[data-page] .project-gallery-card__frame[data-surface] {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
 .project-gallery-card__frame[data-surface] > .project-gallery-card__media {
   border-radius: max(0px, calc(var(--surface-radius) - var(--project-card-inset) - var(--surface-stroke)));
   corner-shape: var(--surface-curve);

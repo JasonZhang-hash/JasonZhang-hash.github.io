@@ -11,17 +11,19 @@
         location.replace(`http://127.0.0.1:4173/${location.hash || "#/overview"}`);
       }
     </script>
-    <link rel="stylesheet" href="./styles.css" />
-    <link rel="stylesheet" href="./redesign.css?v=book-material" />
-    <link rel="stylesheet" href="./projects.css?v=surface-cards" />
+    <link rel="stylesheet" href="./styles.css?v=signal-1" />
+    <link rel="stylesheet" href="./redesign.css?v=signal-1" />
+    <link rel="stylesheet" href="./projects.css?v=signal-1" />
     <link rel="stylesheet" href="./project-case-study.css" />
-    <link rel="stylesheet" href="./overview-home.css" />
+    <link rel="stylesheet" href="./overview-home.css?v=signal-1" />
     <link rel="stylesheet" href="./knowledge-maps/reader-link.css" />
-    <link rel="stylesheet" href="./reading-details.css?v=book-material" />
-    <link rel="stylesheet" href="./steam-library.css?v=game-preview" />
-    <link rel="stylesheet" href="./surface-cards.css" />
+    <link rel="stylesheet" href="./reading-details.css?v=signal-1" />
+    <link rel="stylesheet" href="./steam-library.css?v=signal-1" />
+    <link rel="stylesheet" href="./surface-cards.css?v=signal-1" />
     <link rel="stylesheet" href="./ai-course.css" />
     <link rel="stylesheet" href="./knowledge-study.css" />
+    <link rel="stylesheet" href="./signal.css" />
+    <link rel="stylesheet" href="./activity.css" />
     <link rel="stylesheet" href="/knowledge-vendor/katex.min.css" />
   <meta name="jasonce-data-mode" content="public" /></head>
   <body>
@@ -31,17 +33,8 @@
     </div>
     <div class="noise" aria-hidden="true"></div>
 
-    <div class="parse-intro" id="parseIntro" role="dialog" aria-label="Jasonce 名称解析">
-      <button class="parse-intro__skip" id="skipParsing" type="button">Skip</button>
-      <div class="parse-intro__field" aria-label="JAS ON CE becomes JASONCE">
-        <span class="parse-intro__segment parse-intro__segment--jas">JAS</span>
-        <span class="parse-intro__segment parse-intro__segment--on">ON</span>
-        <span class="parse-intro__segment parse-intro__segment--ce">CE</span>
-      </div>
-    </div>
-
-    <div class="route-curtain" id="routeCurtain" aria-hidden="true"><span>ON</span></div>
-
+    <div class="signal-veil" aria-hidden="true"></div>
+    <button class="signal-skip" id="skipParsing" type="button">Skip intro ↗</button>
     <div class="cursor cursor--hidden" id="cursor" aria-hidden="true">
       <span class="cursor__diamond"></span>
       <span class="cursor__line cursor__line--x"></span>
@@ -52,12 +45,31 @@
 
     <header class="masthead" id="top">
       <div class="masthead__grid" aria-hidden="true"></div>
+      <div class="signal-plot" aria-hidden="true">
+        <svg viewBox="0 0 840 220" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="traceInk">
+              <stop stop-color="#69b6ca" stop-opacity="0"/>
+              <stop offset=".27" stop-color="#9edfe6"/>
+              <stop offset=".57" stop-color="#67b7d6"/>
+              <stop offset=".83" stop-color="#a693f2"/>
+              <stop offset="1" stop-color="#a693f2" stop-opacity="0"/>
+            </linearGradient>
+            <pattern id="ticks" width="16" height="10" patternUnits="userSpaceOnUse"><path d="M1 0v5" stroke="#94b8c8" stroke-opacity=".4"/></pattern>
+          </defs>
+          <path d="M0 110H840" stroke="#90afc0" stroke-opacity=".15"/>
+          <path fill="url(#ticks)" d="M56 110h744v6H56z"/>
+          <g id="signalTraces" fill="none" stroke="url(#traceInk)"></g>
+        </svg>
+      </div>
       <div class="hero-wordmark">
         <button class="hero-wordmark__replay" id="replayParsing" type="button" data-cursor="select" aria-label="Replay Jasonce introduction"></button>
         <h1 aria-label="Jasonce"><span>JAS</span><b>ON</b><span>CE</span></h1>
+        <span class="signal-replay" aria-hidden="true">↻ Replay</span>
       </div>
     </header>
 
+    <script src="./signal.js"></script>
     <header class="site-nav" id="siteNav">
       <div class="brand-cluster">
         <a class="brand" href="#/overview" data-route-link="overview" data-cursor="select" aria-label="Jasonce Overview">
@@ -135,19 +147,19 @@
       </section>
 
       <section class="page" data-page="about" aria-label="About">
-        <div class="page-inner about-thesis reveal" id="aboutThesis"></div>
-        <div class="page-inner about-path content-panel reveal">
-          <div class="panel-label"><span>TRAJECTORY</span><i></i><b>PROJECT-LED</b></div>
-          <div id="aboutTrajectory" class="path-list"></div>
-        </div>
-        <div class="page-inner working-mode" id="workingMode"></div>
         <section class="page-inner duolingo-demo" aria-labelledby="duolingoTitle">
           <div class="duolingo-demo__panel" data-surface="panel">
-            <div>
+            <div class="language-heading">
+              <span class="activity-label">Language practice</span>
               <h2 id="duolingoTitle"><a href="https://www.duolingo.com/profile/jasonce080818" target="_blank" rel="noopener noreferrer">Duolingo <span aria-hidden="true">↗</span></a></h2>
-              <p id="duolingoLanguages">Japanese &amp; Cantonese</p>
             </div>
-            <p class="duolingo-demo__streak" id="duolingoStreak" hidden><strong></strong><span>day streak</span></p>
+            <div class="language-pair" id="duolingoLanguages">
+              <span><b lang="ja">あ</b>Japanese</span><span><b lang="zh-Hant">粵</b>Cantonese</span>
+            </div>
+            <div class="language-streak" id="duolingoStreak" hidden>
+              <svg viewBox="0 0 48 58" aria-hidden="true"><path fill="#f4ab68" d="M26 1C26 19 10 15 14 32Q8 28 8 21C-8 47 15 57 24 57C43 57 53 35 39 18Q40 25 35 28C39 16 35 8 26 1Z"/><path fill="#ffe2a0" d="M25 29C26 36 15 37 16 46A9 9 0 0 0 34 46C34 39 28 36 25 29Z"/></svg>
+              <div><strong></strong> day streak<time></time></div>
+            </div>
           </div>
         </section>
         <section class="reading-life reveal" id="readingLife" aria-labelledby="readingLifeTitle">
@@ -173,17 +185,19 @@
         <section class="page-inner codex-activity" id="codexActivity" data-surface="panel" aria-labelledby="codexActivityTitle" hidden>
           <header class="codex-activity__header">
             <div>
+              <span class="activity-label">Development</span>
               <h2 id="codexActivityTitle">Codex activity</h2>
               <p id="codexActivityRange"></p>
             </div>
+            <div class="usage-glance" id="usageGlance"></div>
           </header>
           <details class="codex-activity__details">
-            <summary>Explore usage statistics</summary>
+            <summary><span>Usage breakdown</span><i aria-hidden="true"></i></summary>
             <div class="codex-activity__header">
               <div class="codex-activity__options">
                 <div class="codex-activity__periods" role="group" aria-label="Codex account">
-                  <button type="button" data-codex-account="current" aria-pressed="true">Current account</button>
-                  <button type="button" data-codex-account="second" aria-pressed="false" disabled>Second account</button>
+                  <button type="button" data-codex-account="current" aria-pressed="true" aria-label="Current account">Current</button>
+                  <button type="button" data-codex-account="second" aria-pressed="false" disabled aria-label="Second account">Second</button>
                   <button type="button" data-codex-account="combined" aria-pressed="false" disabled>Combined</button>
                 </div>
                 <div class="codex-activity__periods" role="group" aria-label="Activity period">
@@ -231,15 +245,15 @@
           </details>
         </section>
         <section class="after-hours" aria-label="After hours">
-          <header class="page-inner after-hours__heading reveal">
-            <span>AFTER HOURS</span>
-          </header>
         <section class="steam-life reveal" aria-labelledby="steamLifeTitle">
           <header class="page-inner steam-life__heading">
-            <div><span>GAMING / SNAPSHOT</span><h2 id="steamLifeTitle">Steam</h2></div>
+            <div><span class="activity-label">After hours</span><h2 id="steamLifeTitle">Steam</h2></div>
             <p id="steamSyncStatus">Connecting to Steam…</p>
           </header>
           <div class="page-inner">
+            <section class="steam-highlights" aria-label="Most played games" hidden>
+              <h3>Most played</h3><div id="steamHighlights"></div>
+            </section>
             <details class="steam-personal" id="steamPersonalProfile" data-surface="panel" hidden>
               <summary class="steam-personal__summary" id="steamProfileSummary">
                 <span id="steamProfileAvatar" class="steam-personal__avatar" aria-hidden="true"></span>
@@ -248,8 +262,8 @@
                   <small id="steamProfileStatus"></small>
                 </span>
                 <span class="steam-personal__action">
-                  <span class="steam-personal__open-label">View personal profile</span>
-                  <span class="steam-personal__close-label">Close personal profile</span>
+                  <span class="steam-personal__open-label">Profile &amp; library</span>
+                  <span class="steam-personal__close-label">Collapse profile</span>
                   <span class="steam-personal__chevron" aria-hidden="true"></span>
                 </span>
               </summary>
@@ -442,8 +456,8 @@
       </div>
     </dialog>
     <script defer src="/knowledge-vendor/katex.min.js"></script>
-    <script type="module" src="./app.js?v=galaxy-motion"></script>
-    <script type="module" src="./content.js?v=public-knowledge"></script>
+    <script type="module" src="./app.js?v=signal-1"></script>
+    <script type="module" src="./content.js?v=signal-1"></script>
     <script type="module" src="./aim-bubble.js"></script>
   </body>
 </html>

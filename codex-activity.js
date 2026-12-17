@@ -225,8 +225,15 @@ export function renderCodexActivity() {
     range.textContent = days.length
       ? `${accountLabel} · ${observed.length ? active + " recorded active days" : "No activity records"} · ${dateText.formatRange(days[0].day, end)}`
       : `${accountLabel} · No daily coverage for this view`;
+    const glance = section.querySelector("#usageGlance");
+    const miniBars = days.map(({tokens}) => {
+      const height = tokens && peak ? 100 * tokens / peak : 0;
+      return `<i style="height:${Math.max(3, height)}%"${tokens == null ? ' class="is-missing"' : ""}></i>`;
+    }).join("");
+    glance.innerHTML = sum == null ? "" : `<div class="usage-glance__chart" aria-hidden="true">${miniBars}</div>
+      <div><strong title="${exact.format(sum)}">${compact.format(sum)}</strong><small>${uncached ? "uncached " : ""}tokens · ${days.length} days</small></div>`;
     for (const button of periods) {
-      button.textContent = days.length ? `${button.dataset.codexPeriod} days to ${shortDate.format(end)}` : `${button.dataset.codexPeriod} days`;
+      button.textContent = `${button.dataset.codexPeriod} days`;
       button.setAttribute("aria-pressed", String(Number(button.dataset.codexPeriod) === selectedPeriod));
     }
     stats.innerHTML = stat(scoped ? "Observed tokens" : partial ? "Recorded tokens" : "Tokens", sum) +
