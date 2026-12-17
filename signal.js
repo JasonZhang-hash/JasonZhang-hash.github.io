@@ -7,16 +7,30 @@
   const lines = [];
   for (let step = 0; step <= 24; step++) {
     const phase = step / 24;
-    const path = `M0 110 C130 110,165 ${83 + phase * 50},218 110
-      S${285 + phase * 45} ${260 - phase * 112},${352 + phase * 46} 110
-      S${439 + phase * 24} ${-94 + phase * 156},${488 + phase * 52} 110
-      S${560 + phase * 83} ${242 - phase * 176},${644 + phase * 30} 110
-      S764 ${59 + phase * 82},840 110`;
+    // Equal tangents at each 840-unit boundary keep both periods continuous.
+    const slope = 54 - phase * 62;
+    const period = x => `C${x + 48} ${110 + slope},${x + 70 + phase * 28} ${183 - phase * 55},${x + 105 + phase * 23} 110
+      S${x + 165 + phase * 20} ${47 + phase * 78},${x + 218 + phase * 10} 110
+      S${x + 285 + phase * 45} ${260 - phase * 112},${x + 352 + phase * 46} 110
+      S${x + 439 + phase * 24} ${-94 + phase * 156},${x + 488 + phase * 52} 110
+      S${x + 560 + phase * 83} ${242 - phase * 176},${x + 644 + phase * 30} 110
+      S${x + 792} ${110 - slope},${x + 840} 110`;
+    const path = `M0 110${period(0)}${period(840)}`;
     lines.push(`<path d="${path}" stroke-width="${step === 0 ? 2 : 1}" opacity="${step === 0 ? 1 : .28 + phase * .24}"/>`);
   }
-  traces.innerHTML = lines.join("") +
-    '<path stroke="#e3aa77" stroke-width="1.5" d="M75 110C284 110 344 175 436 110S569 32 644 110S742 110 814 110"/>' +
-    '<g fill="#ffcf99" stroke="none"><circle cx="436" cy="110" r="4"/><circle cx="644" cy="110" r="3"/></g>';
+  traces.innerHTML = lines.join("");
+
+  let inView = false;
+  function syncMotion() {
+    header.classList.toggle("signal-running", inView && !document.hidden && !reduced.matches);
+  }
+  const observer = new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    syncMotion();
+  });
+  observer.observe(header);
+  document.addEventListener("visibilitychange", syncMotion);
+  reduced.addEventListener("change", syncMotion);
 
   let active = false;
   function finish() {

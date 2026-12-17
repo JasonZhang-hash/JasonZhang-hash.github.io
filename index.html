@@ -22,7 +22,7 @@
     <link rel="stylesheet" href="./surface-cards.css?v=signal-1" />
     <link rel="stylesheet" href="./ai-course.css" />
     <link rel="stylesheet" href="./knowledge-study.css" />
-    <link rel="stylesheet" href="./signal.css" />
+    <link rel="stylesheet" href="./signal.css?v=roll-1" />
     <link rel="stylesheet" href="./activity.css" />
     <link rel="stylesheet" href="/knowledge-vendor/katex.min.css" />
   <meta name="jasonce-data-mode" content="public" /></head>
@@ -48,18 +48,29 @@
       <div class="signal-plot" aria-hidden="true">
         <svg viewBox="0 0 840 220" preserveAspectRatio="none">
           <defs>
-            <linearGradient id="traceInk">
-              <stop stop-color="#69b6ca" stop-opacity="0"/>
-              <stop offset=".27" stop-color="#9edfe6"/>
-              <stop offset=".57" stop-color="#67b7d6"/>
-              <stop offset=".83" stop-color="#a693f2"/>
-              <stop offset="1" stop-color="#a693f2" stop-opacity="0"/>
-            </linearGradient>
             <pattern id="ticks" width="16" height="10" patternUnits="userSpaceOnUse"><path d="M1 0v5" stroke="#94b8c8" stroke-opacity=".4"/></pattern>
           </defs>
           <path d="M0 110H840" stroke="#90afc0" stroke-opacity=".15"/>
           <path fill="url(#ticks)" d="M56 110h744v6H56z"/>
+        </svg>
+        <svg class="signal-track" viewBox="0 0 1680 220" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="traceInk" gradientUnits="userSpaceOnUse" x2="840" spreadMethod="repeat">
+              <stop stop-color="#83b7dc"/>
+              <stop offset=".27" stop-color="#9edfe6"/>
+              <stop offset=".57" stop-color="#67b7d6"/>
+              <stop offset=".83" stop-color="#a693f2"/>
+              <stop offset="1" stop-color="#83b7dc"/>
+            </linearGradient>
+          </defs>
           <g id="signalTraces" fill="none" stroke="url(#traceInk)"></g>
+        </svg>
+        <svg class="signal-track signal-reference" viewBox="0 0 1680 220" preserveAspectRatio="none">
+          <g id="referencePeriod">
+            <path fill="none" stroke="#e3aa77" stroke-width="1.5" d="M0 110C55 72 136 55 210 110S344 175 436 110S569 32 644 110S785 148 840 110"/>
+            <g fill="#ffcf99"><circle cx="210" cy="110" r="2.5"/><circle cx="436" cy="110" r="4"/><circle cx="644" cy="110" r="3"/></g>
+          </g>
+          <use href="#referencePeriod" x="840"/>
         </svg>
       </div>
       <div class="hero-wordmark">
@@ -69,7 +80,7 @@
       </div>
     </header>
 
-    <script src="./signal.js"></script>
+    <script src="./signal.js?v=roll-1"></script>
     <header class="site-nav" id="siteNav">
       <div class="brand-cluster">
         <a class="brand" href="#/overview" data-route-link="overview" data-cursor="select" aria-label="Jasonce Overview">
